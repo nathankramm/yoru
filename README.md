@@ -594,6 +594,7 @@ precisely the predatory quality that made Clippy hated.
 - Luke Swartz, [*Why People Hate the Paperclip*][swartz], Stanford, 2003
 - [gtk4-layer-shell][gls] by William Wold
 - Clippit, designed by Kevan Atteberry, 1997
+- Releases on X: [@EpistoAI](https://x.com/EpistoAI)
 
 ## How this was built
 

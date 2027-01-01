@@ -45,7 +45,8 @@ local function proxy(path)
       -- helpers.lua's command_from() sniffs these fields on a built
       -- dispatcher to decide whether it is a launch table. It is not.
       if rawget(t, "__args") and (k == "omarchy" or k == "focus" or k == "launch"
-                                  or k == "webapp" or k == "tui") then
+                                  or k == "webapp" or k == "tui" or k == "menu" or k == "panel"
+                                  or k == "audio" or k == "brightness" or k == "ipc" or k == "panel_at") then
         return nil
       end
       return proxy(path .. "." .. tostring(k))
@@ -82,7 +83,8 @@ rawset(hl, "bind", function(keys, dispatcher, opts)
   record("BIND", keys, opts and opts.description, describe(dispatcher))
 end)
 rawset(hl, "unbind", function(keys) record("UNBIND", keys, nil, nil) end)
-rawset(hl, "get_active_window", function() return nil end)
+for _, n in ipairs({"get_active_window","get_workspace","get_active_monitor","get_active_workspace"}) do rawset(hl, n, function() return nil end) end
+rawset(hl, "get_monitors", function() return {} end)    -- a list: the config loops over it
 for _, name in ipairs({ "on", "exec_cmd", "dispatch", "timer" }) do rawset(hl, name, function() end) end
 
 dofile(omarchy .. "/default/hypr/bootstrap.lua")

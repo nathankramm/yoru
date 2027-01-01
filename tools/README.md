@@ -9,8 +9,8 @@ A tip is verified against the **installed release** — the files under
 `/usr/share/omarchy` on the machine you are sitting at — not against the
 manual and not against the `quattro` branch on GitHub.
 
-The manual's hotkeys table says `Super + Q` closes a window. It is not bound
-in 4.0.4; nothing in `default/hypr/bindings/` mentions it. The branch had
+The manual's hotkeys table said `Super + Q` closes a window. It was not bound
+in 4.0.4 (it is by 4.6.0); nothing in `default/hypr/bindings/` mentions it. The branch had
 `ori`, `o.rebind` and nine agents at the time the tips were written; the
 4.0.4 packages have neither of the first two and thirteen of the last. The
 tree is the only thing that cannot be ahead of, or behind, what the user's

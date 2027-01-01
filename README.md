@@ -4,7 +4,7 @@
 > that?*
 
 A pixel deer lives in the corner of your screen and quietly teaches you
-Omarchy. He knows 194 things about it, notices which app you're in, follows
+Omarchy. He knows 201 things about it, notices which app you're in, follows
 your theme, and — unlike his spiritual ancestor — shuts up when you tell him
 to.
 
@@ -80,11 +80,11 @@ that too, and it's the right instinct.
 
 ## What he says
 
-Six of the 194, as `yoru --list` prints them:
+Six of the 201, as `yoru --list` prints them:
 
 ```
 == windows
-  Super + K                          Every keybinding at once. Alt + K for tmux, Ctrl + K for Herdr. Nobody memorizes all of them.
+  Super + K                          Every keybinding at once. Add Alt for tmux, Ctrl for Herdr. Nobody memorizes all of them.
   Super + W                          Close the window. No confirmation dialog. There was never going to be one.
   Super + Backspace                  Toggle transparency. Looks incredible, reads terribly. Use sparingly.
 
@@ -98,8 +98,8 @@ Six of the 194, as `yoru --list` prints them:
 
 And now and then, between tips, nothing to do with keybindings:
 
-> Nothing here phones home. I checked. I'm the only one watching, and I'm
-> facing the wall.
+> Config files used to be the complaint about Linux. Now they're why an agent
+> can run it.
 
 ---
 
@@ -107,11 +107,11 @@ And now and then, between tips, nothing to do with keybindings:
 
 **This is the base build.** Yoru knows stock Omarchy 4 (Quattro) — the desktop,
 the CLI, the coding agents, the shell tools and functions, tmux, Herdr, Foot,
-Neovim/LazyVim, lazygit, lazydocker, btop, Nautilus, browsers, updates and
+Neovim/LazyVim, lazygit, lazydocker, btop, Folio, browsers, updates and
 snapshots. Everything he says was checked against the installed release under
 `/usr/share/omarchy` — its scripts, its Lua, its menu — not against the manual
-or a search engine. The manual's hotkeys table lists `Super + Q` to close a
-window; it isn't bound. See [`tools/`](tools/README.md) for how the tips are
+or a search engine. For most of 4.0 the manual listed a `Super + Q` that
+wasn't bound. See [`tools/`](tools/README.md) for how the tips are
 verified and how to redo it when a new version lands.
 
 He knows a little of *your* Omarchy. He checks that a binding still exists
@@ -264,7 +264,7 @@ o.bind("SUPER + CTRL + Y", "Toggle Yoru", "pkill -USR1 -f 'python3 /home/you/.lo
 o.bind("SUPER + CTRL + SHIFT + Y", "Swap Yoru", "pkill -USR2 -f 'python3 /home/you/.local/bin/yoru( |$)'")
 ```
 
-Neither key is bound in Omarchy 4.0.4 (`Super + Shift + Y` is YouTube; `Super +
+Neither key is bound in Omarchy 4.6.3 (`Super + Shift + Y` is YouTube; `Super +
 Ctrl + Y` and `Super + Ctrl + Shift + Y` are free). Checked against the
 installed release, not the branch.
 
@@ -299,7 +299,7 @@ same signal from a terminal.
 From the terminal, no GUI involved:
 
 ```bash
-yoru --ask screenshot     # search all 194 tips
+yoru --ask screenshot     # search all 201 tips
 yoru --list               # everything, grouped by topic
 yoru --forget-known       # un-retire everything
 ```
@@ -336,7 +336,7 @@ He starts fast and slows down. While any of the eighteen first-hour tips is
 unseen he speaks about every five minutes, so a new user has all eighteen
 inside the first sitting — an hour and a half or so. After that it's
 `--interval`, fifteen minutes by default: three tips and a remark an hour, and
-the 194 last a couple of working weeks rather than three days. Each time he has
+the 201 last a couple of working weeks rather than three days. Each time he has
 been through the whole corpus the gap doubles, to at most four times what you
 asked for — a second hearing is worth less than a first, and he should never
 fall silent. An explicit `--interval` under 300 wins from the start; so does
@@ -453,7 +453,7 @@ and before he turns into a deer.
   <sub>Working, mid-sip, mid-thought, speaking, going down and asleep — at the size he ships at, on a dark theme and a light one.</sub>
 </p>
 
-Only the drawing is new. He knows the same 194 things, notices the same apps,
+Only the drawing is new. He knows the same 201 things, notices the same apps,
 keeps the same cadence and answers the same clicks. His skin, hair and beard
 are fixed natural colours; his shirt, trousers, shoes and the O are the
 theme's, through the same tones the deer's coat and antlers are made of, so the
@@ -493,7 +493,9 @@ whether it *exists*. At startup, and again every four seconds, he reads
 `hyprctl binds` and checks every tip whose keys are a Hyprland binding —
 windows, workspaces, panels, capture, the app launchers — against what is
 actually bound. A tip whose keys you've unbound, or that this install never
-had, is withheld, so he never teaches you a binding you've rebound away.
+had, is withheld. So is one whose key is still bound but now does something
+else, whether you moved it or an Omarchy release did: he compares each key's
+live description with the one the tip was written against.
 
 Only tips in Hyprland topics are checked. tmux, Neovim, Ghostty, lazygit and
 shell keys look the same but belong to their own programs and are left alone,
@@ -502,13 +504,13 @@ L`, `Alt + Shift + D`): they never appear in `hyprctl binds`, so they're filed
 as browser tips rather than compositor ones and aren't checked against it. If
 `hyprctl` is missing or its output can't be read, nothing is withheld.
 
-Your own `~/.config/hypr/bindings.lua` is read too. Every `o.bind` in it with a
-description becomes a tip in your words (topic `yours`, at most 25, never
+Your own `~/.config/hypr/bindings.lua` is read too. Every `o.bind` or `o.rebind`
+in it with a description becomes a tip in your words (topic `yours`, at most 25, never
 checked against the compositor — it came from the config). A key in that file
 is one you rebound, so if a curated tip has it as its headline, your tip
 replaces it: `Super + S` stops being "the scratchpad" and becomes whatever you
-called it. The existence check above can't catch that on its own: `Super + S`
-is still bound, just to something else. `--no-own` turns this off.
+called it. If you kept Omarchy's own description you only changed how it
+launches, so the curated tip stays. `--no-own` turns this off.
 
 What isn't installed is withheld too. One `pacman -Qq` at startup drops the
 tips that are useless without a package that isn't there: no Ghostty tips on a
@@ -602,12 +604,12 @@ I chose the problem and wrote the spec. Claude Code wrote most of the code.
 
 There is no unit-test suite and no CI. What checks him is in `tools/`:
 
-- `audit.py`: 73 checks of how he behaves, among them the hide toggle, the cadence, the flags,
+- `audit.py`: 74 checks of how he behaves, among them the hide toggle, the cadence, the flags,
   his facing and gaits, and both characters drawn legibly in every shipped theme.
   `release.sh` will not tag a release unless every check passes.
 - `verify-tips.py` and `stock-binds.lua` hold each keybinding tip against the installed
   Omarchy files and your live `hyprctl binds`, not against the manual. The tips were checked
-  this way against Omarchy 4.0.3 and again against 4.0.4.
+  this way against Omarchy 4.0.3, 4.0.4 and 4.6.3.
 - Poses and motion are judged by eye, from renders made by the code that draws them
   (`render-poses.py`, `render-demo.py`).
 

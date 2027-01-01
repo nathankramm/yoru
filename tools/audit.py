@@ -330,6 +330,28 @@ ck("29 own-bind tips replace, never duplicate", not twice and len(ids) == len(se
    and all(r in {m.tip_id(t) for t in m.KNOWLEDGE} for r in replaced),
    "%d own, %d curated replaced (%s); keys covered twice %s; empty file -> %d" % (
        len(own), len(replaced), ", ".join(sorted(replaced)) or "none", twice, len(empty)))
+# A key that is bound but does something else now is as wrong as an unbound
+# one. Moved by a release, by the user anywhere, or named only in the sentence:
+# withheld. Labels translated wholesale, or absent, withhold nothing. o.rebind
+# is read like o.bind, and a rebind that keeps Omarchy's label keeps its tip.
+stock_binds = {}
+for combo, label in m.STOCK.items():
+    *mods, key = combo.split("+")
+    stock_binds[(frozenset(mods), key)] = label
+paper = (frozenset({"SUPER", "CTRL"}), "W")
+clean = m.changed_tips(m.KNOWLEDGE, stock_binds)
+moved = m.changed_tips(m.KNOWLEDGE, stock_binds | {paper: "Network"})
+other = m.changed_tips(m.KNOWLEDGE, {k: "x " + v for k, v in stock_binds.items()})
+blank = m.changed_tips(m.KNOWLEDGE, {k: "" for k in stock_binds})
+re_lua = os.path.join(empty_dir, "rebind.lua")
+open(re_lua, "w").write('o.rebind("SUPER + SHIFT + N", "My editor", "x")\n'
+                        'o.rebind("SUPER + CTRL + RETURN", "Herdr", "y")\n')
+re_own, re_replaced = m.own_bind_tips(re_lua)
+ck("74 a bound key that changed meaning is withheld; translated or missing labels withhold nothing; o.rebind is read, and keeping Omarchy's label keeps the tip",
+   not clean and set(moved) == {"style:Super + Ctrl + T"} and not other and not blank
+   and [t[3] for t in re_own] == ["My editor"] and set(re_replaced) == {"apps:Super + Shift + N"},
+   "%d labels; stock %s; moved %s; translated %s; blank %s; rebind %s" % (
+       len(m.STOCK), clean or "clean", sorted(moved), other or "clean", blank or "clean", sorted(re_replaced)))
 # The fundamentals tier. Fresh state: the first picks are all fundamentals,
 # then the pool opens. Context ignores the tier. A user who has seen most of
 # the corpus gets exactly the old draw. --no-basics gets it from the start.
@@ -351,9 +373,9 @@ q = fresh_pet()
 ctx = q.pick(cls="foot", context="foot nvim a.rb")            # context wins over the tier
 context_ok = ctx is not None and ctx[0] == "neovim"
 q = fresh_pet(); q.shown = 150
-q.seen = ids_all - {"agents:omarchy-mise-install", "tmux:tsl [count] [command]"}
+q.seen = ids_all - {"agents:omarchy crash mute", "tmux:tsl [count] [command]"}
 veteran = {m.tip_id(q.pick()) for _ in range(2)}
-veteran_ok = veteran == {"agents:omarchy-mise-install", "tmux:tsl [count] [command]"}
+veteran_ok = veteran == {"agents:omarchy crash mute", "tmux:tsl [count] [command]"}
 skip = any(m.tip_id(fresh_pet(no_basics=True).pick()) not in m.FUNDAMENTAL for _ in range(40))
 ck("30 fundamentals first, then everything", fund_ok and tier_first and opened
    and retired_ok and context_ok and veteran_ok and skip,
@@ -397,9 +419,9 @@ ids_all = {m.tip_id(t) for t in m.KNOWLEDGE}
 mapped = [tid for tids in m.NEEDS.values() for tid in tids]
 map_ok = all(tid in ids_all for tid in mapped) and len(mapped) == len(set(mapped)) \
     and all(re.fullmatch(r"[a-z0-9][a-z0-9.+_-]*", pkg) for pkg in m.NEEDS)
-have = set(m.NEEDS) - {"ghostty", "spotify"}
+have = set(m.NEEDS) - {"ghostty", "cliamp"}
 gone = m.missing_package_tips(have)
-expect = set(m.NEEDS["ghostty"]) | set(m.NEEDS["spotify"])
+expect = set(m.NEEDS["ghostty"]) | set(m.NEEDS["cliamp"])
 fake_ok = set(gone) == expect and all(v.endswith("not installed") for v in gone.values())
 open_ok = m.missing_package_tips(None) == {} and m.missing_package_tips(set(m.NEEDS)) == {}
 live = m.installed_packages()

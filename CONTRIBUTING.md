@@ -5,8 +5,8 @@
 Every tip in `KNOWLEDGE` must be traceable to the installed Omarchy release
 under `/usr/share/omarchy` — a script in `bin/`, a Lua file under
 `default/hypr/`, a shell function, the menu JSON. Not the manual, not the
-GitHub branch, not a blog post, not memory: the manual's hotkeys table lists
-`Super + Q` to close a window and it isn't bound; the branch runs ahead of the
+GitHub branch, not a blog post, not memory: the manual's hotkeys table listed
+`Super + Q` through 4.0.4, when it wasn't bound; the branch runs ahead of the
 packaged release; several widely-circulated cheat sheets have `Super + Space`
 and `Super + Alt + Space` backwards. `tools/README.md` says where to look.
 

@@ -35,6 +35,20 @@ ck("77 TIPS.md is what make-tips.py writes, every tip on it and none of his idle
    and all("| %s | %s |" % (make_tips.code(t[2]), make_tips.prose(t[3])) in tips_page for t in m.KNOWLEDGE)
    and not [s for s in m.CHATTER + m.LATE + m.POKES if make_tips.prose(s) in tips_page],
    "%d tips; run python3 tools/make-tips.py > TIPS.md if this fails" % len(m.KNOWLEDGE))
+# One tip, one thing. What marks two squeezed together is a second sentence
+# that hands over another Hyprland key for a different job. A key stays in the
+# sentence only as the other half of the same action, and those are listed.
+PAIRS = {"windows:Super + F", "windows:Super + L", "windows:Super + G", "windows:Super + Alt + Tab",
+         "windows:Super + Minus", "windows:Super + Alt + Home", "windows:Super + Ctrl + Z",
+         "windows:Super + /", "clipboard:Super + C", "toggles:Alt + Play", "apps:Super + Shift + Return"}
+two_in_one = [m.tip_id(t) for t in m.KNOWLEDGE if t[0] in m.HYPR_TOPICS and t[0] != "grammar"
+              and m.tip_id(t) not in PAIRS and re.search(
+                  r"(?:^|[.!?] )(?:Super|Ctrl|Alt|Shift)(?: \+ [^ .]+)+ (?!prefix)[a-z]", t[3])]
+taught = collections.Counter((t[0] if t[0] not in m.HYPR_TOPICS else "", t[2]) for t in m.KNOWLEDGE
+                             if m.tip_id(t) != "btop:Super + T")       # the same key, said where it helps
+ck("78 no tip is two tips, and no key has two tips", not two_in_one and max(taught.values()) == 1
+   and PAIRS <= {m.tip_id(t) for t in m.KNOWLEDGE},
+   "two in one: %s; twice: %s" % (two_in_one or "none", [k for k, c in taught.items() if c > 1] or "none"))
 ck("1 hide toggle", "SIGUSR1" in src and "--start-hidden" in src)
 ck("2 verification", "HYPR_TOPICS" in src and "--verify-report" in src)
 # Ranges, not exact counts: an exact triple fails every time a line is added,
@@ -368,7 +382,7 @@ open(re_lua, "w").write('o.rebind("SUPER + SHIFT + N", "My editor", "x")\n'
                         'o.rebind("SUPER + CTRL + RETURN", "Herdr", "y")\n')
 re_own, re_replaced = m.own_bind_tips(re_lua)
 ck("74 a bound key that changed meaning is withheld; translated or missing labels withhold nothing; o.rebind is read, and keeping Omarchy's label keeps the tip",
-   not clean and set(moved) == {"style:Super + Ctrl + T"} and not other and not blank
+   not clean and set(moved) == {"style:Super + Ctrl + W"} and not other and not blank
    and [t[3] for t in re_own] == ["My editor"] and set(re_replaced) == {"apps:Super + Shift + N"},
    "%d labels; stock %s; moved %s; translated %s; blank %s; rebind %s" % (
        len(m.STOCK), clean or "clean", sorted(moved), other or "clean", blank or "clean", sorted(re_replaced)))

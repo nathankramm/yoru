@@ -4,7 +4,7 @@
 > that?*
 
 A pixel deer lives in the corner of your screen and quietly teaches you
-Omarchy. He knows 201 things about it, notices which app you're in, follows
+Omarchy. He knows 248 things about it, notices which app you're in, follows
 your theme, and — unlike his spiritual ancestor — shuts up when you tell him
 to.
 
@@ -80,7 +80,7 @@ that too, and it's the right instinct.
 
 ## What he says
 
-Six of the 201, as `yoru --list` prints them. [All of them are here](TIPS.md).
+Six of the 248, as `yoru --list` prints them. [All of them are here](TIPS.md).
 
 ```
 == windows
@@ -297,7 +297,7 @@ same signal from a terminal.
 From the terminal, no GUI involved:
 
 ```bash
-yoru --ask screenshot     # search all 201 tips
+yoru --ask screenshot     # search all 248 tips
 yoru --list               # everything, grouped by topic
 yoru --forget-known       # bring back tips retired in 1.1.0 or earlier
 ```
@@ -334,7 +334,7 @@ He starts fast and slows down. While any of the eighteen first-hour tips is
 unseen he speaks about every five minutes, so a new user has all eighteen
 inside the first sitting — an hour and a half or so. After that it's
 `--interval`, fifteen minutes by default: three tips and a remark an hour, and
-the 201 last a couple of working weeks rather than three days. Each time he has
+the 248 last well over two working weeks rather than three days. Each time he has
 been through the whole corpus the gap doubles, to at most four times what you
 asked for — a second hearing is worth less than a first, and he should never
 fall silent. An explicit `--interval` under 300 wins from the start; so does
@@ -451,7 +451,7 @@ and before he turns into a deer.
   <sub>Working, mid-sip, mid-thought, speaking, going down and asleep — at the size he ships at, on a dark theme and a light one.</sub>
 </p>
 
-Only the drawing is new. He knows the same 201 things, notices the same apps,
+Only the drawing is new. He knows the same 248 things, notices the same apps,
 keeps the same cadence and answers the same clicks. His skin, hair and beard
 are fixed natural colours; his shirt, trousers, shoes and the O are the
 theme's, through the same tones the deer's coat and antlers are made of, so the
@@ -602,7 +602,7 @@ I chose the problem and wrote the spec. Claude Code wrote most of the code.
 
 There is no unit-test suite and no CI. What checks him is in `tools/`:
 
-- `audit.py`: 77 checks of how he behaves, among them the hide toggle, the cadence, the flags,
+- `audit.py`: 78 checks of how he behaves, among them the hide toggle, the cadence, the flags,
   his facing and gaits, and both characters drawn legibly in every shipped theme.
   `release.sh` will not tag a release unless every check passes.
 - `make-tips.py` writes [TIPS.md](TIPS.md) from the tips in `yoru.py`.

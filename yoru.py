@@ -1362,50 +1362,65 @@ KNOWLEDGE = [
     ("windows", None, "Super + J", "Toggle the split between horizontal and vertical."),
     ("windows", None, "Super + F", "Full screen. Super + Alt + F goes full width, which is the one you actually want."),
     ("windows", None, "Super + Ctrl + F", "Full screen inside the window's own frame."),
-    ("windows", None, "Super + L", "Cycle this workspace's layout: tiling, floating, scrolling. Alt goes back."),
+    ("windows", None, "Super + L", "Cycle this workspace's layout: tiling, floating, scrolling. Super + Alt + L goes back."),
     ("windows", None, "Super + O", "Pop a window out sticky and floating. It follows you everywhere, like me."),
     ("windows", None, "Super + M", "Minimize the window to the dock. Click the app there to bring it back."),
     ("windows", None, "Super + G", "Group windows into tabs. Super + Alt + G lets one back out again."),
     ("windows", None, "Super + Alt + Tab", "Cycle a group. Super + Alt + 1/2/3/4/5 jumps to one."),
     ("windows", None, "Super + Ctrl + Left/Right", "Move between the windows inside a tiling group."),
-    ("windows", None, "Super + Arrow", "Move focus. Super + Shift + Arrow swaps the two windows."),
+    ("windows", None, "Super + Arrow", "Move focus to the window in that direction."),
+    ("windows", None, "Super + Shift + Arrow", "Swap places with the window in that direction."),
     ("windows", None, "Super + Minus", "Expand window left. Super + Equal shrinks it."),
     ("windows", None, "Super + Alt + Minus/Equal", "The same resizing in smaller steps. Ctrl for bigger ones."),
     ("windows", None, "Super + Alt + Home", "Save this window's width. Super + Home restores it."),
-    ("windows", None, "Super + Left Mouse", "Drag the window around. Super + Right Mouse resizes it."),
-    ("windows", None, "Super + Ctrl + Z", "Zoom into the screen, repeatedly. Ctrl + Alt + Z admits defeat and zooms out."),
+    ("windows", None, "Super + Left Mouse", "Drag the window around, from anywhere inside it."),
+    ("windows", None, "Super + Right Mouse", "Drag to resize the window. No hunting for the edge."),
+    ("windows", None, "Super + Ctrl + Z", "Zoom into the screen, repeatedly. Super + Ctrl + Alt + Z admits defeat and zooms out."),
     ("windows", None, "Super + /", "Step through monitor scaling. Super + Alt + / steps back."),
-    ("windows", None, "Alt + Tab", "Cycle windows here. Ctrl + Alt + Tab cycles monitors. Old habits, honored."),
+    ("windows", None, "Alt + Tab", "Cycle windows here. Old habits, honored."),
+    ("windows", None, "Ctrl + Alt + Tab", "Jump to the next monitor."),
     ("windows", None, "Super + Backspace", "Toggle transparency. Looks incredible, reads terribly. Use sparingly."),
     ("windows", None, "Super + Shift + Backspace", "Toggle window gaps. Gaps are taste, not function. Have taste anyway."),
     ("windows", None, "Super + Ctrl + Backspace", "Toggle single-window square aspect. A lone window shouldn't span an ultrawide."),
 
     # ------------------------------------------------------- workspaces ----
-    ("workspaces", None, "Super + 1/2/3/4", "Jump to a workspace. Add Shift to bring the window. You will use four of the ten."),
+    ("workspaces", None, "Super + 1/2/3/4", "Jump to a workspace. You will use four of the ten."),
+    ("workspaces", None, "Super + Shift + 1/2/3/4", "Move the window to a workspace, and go with it."),
     ("workspaces", None, "Super + Shift + Alt + 1/2/3/4", "Move a window to a workspace without following it."),
     ("workspaces", None, "Super + Tab", "Next workspace. Shift for previous, Ctrl for the former one."),
-    ("workspaces", None, "Super + S", "The scratchpad. Super + Alt + S throws a window in. Where things go to be forgotten."),
-    ("workspaces", None, "Super + `", "The key above Tab. A console drops over the workspace. Add Shift to put a window in it."),
+    ("workspaces", None, "Super + S", "The scratchpad. Where things go to be forgotten."),
+    ("workspaces", None, "Super + Alt + S", "Send the window to the scratchpad."),
+    ("workspaces", None, "Super + `", "The key above Tab. A console drops over the workspace, and lifts away again."),
+    ("workspaces", None, "Super + Shift + `", "Put the window in the drop-down console."),
     ("workspaces", None, "Super + Scroll Wheel", "Scroll through workspaces. A concession to the mouse."),
     ("workspaces", None, "Super + Shift + Alt + Arrows", "Move workspaces to the monitor in that direction."),
     ("workspaces", None, "Super + Shift + Ctrl + Arrows", "Move the window to the monitor in that direction."),
 
     # ----------------------------------------------------------- panels ----
-    ("panels", None, "Super + Ctrl + N", "Network, Wi-Fi included. A audio, B Bluetooth, D display, P power, X agents."),
+    ("panels", None, "Super + Ctrl + N", "Network. Pick a Wi-Fi, see its signal. Most panels are Super + Ctrl and a first letter."),
+    ("panels", None, "Super + Ctrl + A", "Audio. Pick the output, and turn down one app without touching the rest."),
+    ("panels", None, "Super + Ctrl + B", "Bluetooth. Connect a device and see its battery."),
+    ("panels", None, "Super + Ctrl + D", "Display. Brightness, scale, resolution and refresh rate, one screen at a time."),
+    ("panels", None, "Super + Ctrl + P", "Power. Battery health, the last 24 hours, and a limit on charging."),
+    ("panels", None, "Super + Ctrl + X", "Agents. What each one has used, and a click to launch it."),
     ("panels", None, "Super + Ctrl + Alt + D", "The calendar panel. Clicking the clock opens it too."),
     ("panels", None, "Super + Ctrl + Alt + E", "World clock."),
     ("panels", None, "Super + Ctrl + 1-9", "Toggle a bar panel by position, counting from the right section."),
-    ("apps", None, "Super + Shift + T", "Activity: btop, floating. Super + T tiles it, because everything should tile."),
-    ("apps", None, "Super + Shift + Q", "Calculator. Super + Ctrl + E is emoji. Both faster than reaching for a phone."),
-    ("panels", None, "Super + Ctrl + H", "Hardware menu. Super + Ctrl + O is the toggle menu."),
+    ("apps", None, "Super + Shift + T", "Activity: btop, in a floating window."),
+    ("apps", None, "Super + Shift + Q", "Calculator. Faster than reaching for a phone."),
+    ("apps", None, "Super + Ctrl + E", "Emoji picker. It types your pick straight into the app you are in."),
+    ("panels", None, "Super + Ctrl + H", "Hardware menu. Laptop display, touchpad, touchscreen."),
+    ("panels", None, "Super + Ctrl + O", "Toggle menu. Nightlight, screensaver, stay awake, all in one list."),
     ("panels", None, "Super + Ctrl + S", "Share a file with anything on your network running LocalSend. No account, no cloud."),
     ("panels", None, "Super + Ctrl + .", "Transcode media without learning a single ffmpeg flag."),
 
     # ---------------------------------------------------------- capture ----
-    ("capture", None, "Print Screen", "Screenshot. Alt + Print Screen records, after asking which audio. Press it again to stop."),
+    ("capture", None, "Print Screen", "Screenshot. Pick a window or drag a region."),
+    ("capture", None, "Alt + Print Screen", "Screen recording, after asking which audio. Press it again to stop."),
     ("capture", None, "Super + Print Screen", "Color picker. The value goes to the clipboard and nowhere else."),
     ("capture", None, "Super + Ctrl + Print Screen", "Reads the text in whatever you select, onto the clipboard. No subscription required."),
-    ("capture", None, "Super + Ctrl + C", "Capture menu. Add Alt to skip it and take the shot, no Print Screen key needed."),
+    ("capture", None, "Super + Ctrl + C", "Capture menu: screenshots, recording, text and color, in one list."),
+    ("capture", None, "Super + Ctrl + Alt + C", "Screenshot, for keyboards with no Print Screen key."),
     ("capture", None, "Super + Alt + [", "Shrinks the webcam overlay while recording. ] grows it."),
     ("setup", None, "Setup > Defaults > Dictation", "Pick an engine and Alt + Space dictates. Or hold Right Alt and talk."),
     ("browser", ("chromium", "chrome", "brave", "edge"), "Alt + Shift + L", "Copy the current URL, from a web app or the browser itself."),
@@ -1419,12 +1434,15 @@ KNOWLEDGE = [
 
     # ---------------------------------------------------- notifications ----
     ("notifications", None, "Super + ,", "Act on the latest notification: open it, press its button, or dismiss it."),
-    ("notifications", None, "Super + Alt + ,", "Dismiss the latest notification. Shift instead of Alt dismisses all of them."),
-    ("notifications", None, "Super + Ctrl + ,", "Work the notifications from the keyboard. Add Alt to silence them."),
+    ("notifications", None, "Super + Alt + ,", "Dismiss the latest notification."),
+    ("notifications", None, "Super + Shift + ,", "Dismiss every notification at once."),
+    ("notifications", None, "Super + Ctrl + ,", "Work the notifications from the keyboard."),
+    ("notifications", None, "Super + Ctrl + Alt + ,", "Silence notifications. They are held, not lost. Press it again to let them through."),
     ("notifications", None, "Super + Shift + Alt + ,", "Notification history. What you ignored is still there."),
 
     # ------------------------------------------------------------ style ----
-    ("style", None, "Super + Ctrl + T", "Pick a theme. Super + Ctrl + W picks the wallpaper. Beauty motivates, not decorates."),
+    ("style", None, "Super + Ctrl + T", "Pick a theme. Beauty motivates, not decorates."),
+    ("style", None, "Super + Ctrl + W", "Pick a wallpaper."),
     ("style", None, "Super + Shift + Space", "Toggle the top bar. Nothing up there was ever that urgent."),
     ("style", None, "Super + Ctrl + Alt + F", "Hides the bar and the gaps together. Press it again and they come back."),
     ("style", None, "~/.config/omarchy/backgrounds", "Extras go in the subfolder named for the theme, like /nord."),
@@ -1432,29 +1450,40 @@ KNOWLEDGE = [
     ("style", None, "Obsidian", "Follows the theme too — pick Omarchy once in Appearance > Themes and it stays current."),
 
     # ---------------------------------------------------------- toggles ----
-    ("toggles", None, "omarchy toggle nightlight", "Nightlight. Super + Ctrl + O has it too. It is later than you think."),
+    ("toggles", None, "omarchy toggle nightlight", "Nightlight. It is later than you think."),
     ("toggles", None, "Super + Ctrl + I", "Stay awake: no idle lock, no screensaver. The bar shows it's on. Press it again to idle."),
-    ("toggles", None, "Super + Ctrl + Delete", "Laptop display on and off. Add Alt to mirror it."),
-    ("toggles", None, "Shift + Mute", "Next audio output. Shift + Play switches media source."),
+    ("toggles", None, "Super + Ctrl + Delete", "Laptop display on and off."),
+    ("toggles", None, "Super + Ctrl + Alt + Delete", "Mirror the laptop display to the other screen."),
+    ("toggles", None, "Shift + Mute", "Next audio output."),
+    ("toggles", None, "Shift + Play", "Next media source, when two things want to play."),
     ("toggles", None, "Alt + Play", "Next track. Alt + Shift + Play goes back."),
-    ("toggles", None, "Alt + Brightness Up/Down", "One percent at a time, for the perfectionists. Shift jumps to the extremes."),
+    ("toggles", None, "Alt + Brightness Up/Down", "One percent at a time, for the perfectionists."),
+    ("toggles", None, "Shift + Brightness Up/Down", "Straight to the brightest or the dimmest."),
 
     # -------------------------------------------------------- reminders ----
-    ("reminders", None, "Super + Ctrl + R", "Set a reminder. Ctrl + Alt + R sees all, Ctrl + Shift + R clears."),
-    ("reminders", None, "Super + Ctrl + Alt + T", "Time as a notification. B is battery. W toggles the weather panel."),
+    ("reminders", None, "Super + Ctrl + R", "Set a reminder."),
+    ("reminders", None, "Super + Ctrl + Alt + R", "See every reminder you have set."),
+    ("reminders", None, "Super + Shift + Ctrl + R", "Clear every reminder."),
+    ("reminders", None, "Super + Ctrl + Alt + T", "The time, as a notification."),
+    ("panels", None, "Super + Ctrl + Alt + B", "Battery left, as a notification."),
+    ("panels", None, "Super + Ctrl + Alt + W", "The weather panel, on and off."),
 
     # ------------------------------------------------------------- apps ----
-    ("apps", None, "Super + Return", "Terminal. Super + Alt + Return opens it in tmux, which is where you'll end up anyway."),
-    ("apps", None, "Super + Ctrl + Return", "Herdr, the agent manager, still running from last time."),
+    ("apps", None, "Super + Return", "A terminal. Most of what is good here starts in one."),
+    ("apps", None, "Super + Alt + Return", "A terminal already in tmux, which is where you'll end up anyway."),
+    ("apps", None, "Super + Ctrl + Return", "Herdr, the agent manager. Same Ctrl + Space prefix as tmux, and it survives detaching."),
     ("apps", None, "Super + Shift + Return", "Browser. Super + Shift + Alt + B for private."),
     ("apps", None, "Super + Shift + F", "File manager. Add Alt to open it in your terminal's directory."),
-    ("apps", None, "Super + Shift + N", "Your editor, whichever one Setup > Defaults points at. Super + Shift + O is Obsidian."),
+    ("apps", None, "Super + Shift + N", "Your editor, whichever one Setup > Defaults points at."),
+    ("apps", None, "Super + Shift + O", "Obsidian. Your notes, in files you own."),
     ("apps", None, "Super + Shift + D", "Lazydocker. Every container on the machine in one terminal."),
     ("apps", None, "Super + Shift + M", "Spotify."),
     ("apps", None, "Super + Shift + Alt + M", "Cliamp. A terminal music player built like Winamp 2, for no reason but joy."),
-    ("apps", None, "Super + Shift + /", "1Password. Super + Shift + G is Signal. If it's missing, the key installs it."),
+    ("apps", None, "Super + Shift + /", "1Password. If it's missing, the key installs it."),
+    ("apps", None, "Super + Shift + G", "Signal. If it's missing, the key installs it."),
     ("apps", None, "Super + Shift + W", "Omawrite. A blank page and nothing else. No ribbon, no assistant, no upsell."),
-    ("apps", None, "Super + Shift + A", "ChatGPT. Super + Shift + Alt + A is Grok."),
+    ("apps", None, "Super + Shift + A", "ChatGPT."),
+    ("apps", None, "Super + Shift + Alt + A", "Grok."),
     ("apps", None, "Disktree", "Your home folder as a map, biggest blocks first. Mark, review, delete. Always node_modules."),
     ("apps", None, "About", "Fastfetch in a frame. Kernel, uptime, theme and the pleasure of being asked."),
     ("apps", None, "Omacut", "Trims a video's length. Built on ffmpeg, minus the ffmpeg."),
@@ -1463,7 +1492,6 @@ KNOWLEDGE = [
     ("setup", None, "Install > Editor", "VSCode, Zed, Sublime Text, Helix, Vim or Emacs. Plain and Neovim are already here."),
     ("setup", None, "Install > Package", "Anything in Arch. Install > AUR when it isn't in the main repos."),
     ("setup", None, "Install > TUI", "Give a terminal program a name and an icon and it's an app. That's all an app ever was."),
-    ("setup", None, "Install > Web App", "A URL with a name and an icon. Most desktop apps are this wearing a costume."),
     ("setup", None, "Setup > Defaults", "Browser, terminal, editor, dictation. Chosen once, obeyed everywhere. A kindness."),
     ("setup", None, "Setup > Input", "Keyboard layout, mouse, trackpad — or ~/.config/hypr/input.lua."),
     ("setup", None, "Dual boot", "Quattro installs into free space beside Windows, LUKS and all."),
@@ -1471,7 +1499,8 @@ KNOWLEDGE = [
     # -------------------------------------------------------------- cli ----
     ("cli", TERM, "omarchy", "The command center. Run it bare to see every group. It will not judge you for looking."),
     ("cli", TERM, "omarchy update", "Packages, snapshot and migrations in one move. The snapshot is the part that matters."),
-    ("cli", TERM, "omarchy theme list", "Then omarchy theme set <name>. omarchy font list does fonts."),
+    ("cli", TERM, "omarchy theme list", "Every theme you have. omarchy theme set <name> switches to one."),
+    ("cli", TERM, "omarchy font list", "Every font Omarchy can use. omarchy font set <name> switches to one."),
     ("cli", TERM, "omarchy commands --all", "Every subcommand there is. --json if something else is reading."),
     ("cli", TERM, "omarchy-debug", "One log with all a helper needs. --print to read it. Hyphenated; the spaced form can fail."),
     ("cli", TERM, "omarchy-restart-xcompose", "Run it after editing ~/.XCompose or nothing changes."),
@@ -1500,7 +1529,8 @@ KNOWLEDGE = [
     ("config", None, "~/.config", "Your files, for your changes. This half of the system is yours and always will be."),
     ("config", None, "/usr/share/omarchy", "Omarchy's own files. Override in ~/.config. Look, don't touch."),
     ("config", None, "~/.config/hypr/bindings.lua", "Your keybindings. o.bind adds one. o.rebind replaces a default."),
-    ("config", None, "~/.config/hypr/monitors.lua", "Monitors, resolution and position. looknfeel.lua does gaps and borders."),
+    ("config", None, "~/.config/hypr/monitors.lua", "Monitors, resolution and position."),
+    ("config", None, "~/.config/hypr/looknfeel.lua", "Gaps, borders, rounded corners and dimming."),
     ("config", None, "~/.config/hypr/autostart.lua", "o.launch_on_start(\"thing\") starts it with your session."),
     ("config", None, "~/.config/omarchy/shell.json", "Bar position, widgets, screensaver and idle timings."),
     ("config", None, "~/.config/foot/foot.ini", "Foot's config. Foot is the terminal Omarchy ships as the default."),
@@ -1529,24 +1559,30 @@ KNOWLEDGE = [
 
     # ------------------------------------------------------------- tmux ----
     ("tmux", TERM, "Ctrl + Space", "The prefix. Prefix + v splits beside, prefix + h below."),
-    ("tmux", TERM, "Alt + Enter", "Splits below with no prefix. Alt + Escape kills a pane."),
-    ("tmux", TERM, "Ctrl + Alt + Arrows", "Move between panes. Add Shift to resize."),
+    ("tmux", TERM, "Alt + Enter", "Splits below with no prefix. Add Shift to split beside."),
+    ("tmux", TERM, "Alt + Escape", "Kills the pane. No prefix, no question."),
+    ("tmux", TERM, "Ctrl + Alt + Arrows", "Move between panes."),
+    ("tmux", TERM, "Ctrl + Alt + Shift + Arrows", "Resize the pane."),
     ("tmux", TERM, "Prefix + z", "Zoom a pane full screen. Same keys back out."),
-    ("tmux", TERM, "Prefix + c", "New window. k kills, r renames, Alt + 1-9 jumps."),
-    ("tmux", TERM, "Prefix + d", "Detach. It all keeps running. Prefix + s lists what you left behind."),
+    ("tmux", TERM, "Prefix + c", "New window."),
+    ("tmux", TERM, "Prefix + k", "Kills the window and every pane in it."),
+    ("tmux", TERM, "Prefix + r", "Rename the window."),
+    ("tmux", TERM, "Alt + 1-9", "Jump to a window by number."),
+    ("tmux", TERM, "Prefix + d", "Detach. It all keeps running."),
+    ("tmux", TERM, "Prefix + s", "Every session, including the ones you left behind."),
     ("tmux", TERM, "Prefix + [", "Copy mode. v begins the selection, y takes it."),
-    ("tmux", TERM, "Prefix + ?", "Every tmux binding. Prefix + q reloads the config."),
+    ("tmux", TERM, "Prefix + ?", "Every tmux binding."),
+    ("tmux", TERM, "Prefix + q", "Reload the tmux config."),
     ("tmux", TERM, "tdl c", "Editor, agent and terminal. tdl c cx runs two agents at once."),
     ("tmux", TERM, "tds", "A square: Neovim, a live diff, a terminal and OpenCode. Needs Hunk, from Install > CLI."),
     ("tmux", TERM, "tdlm", "A tdl window for every subdirectory. Alt + 1/2/3 walks them."),
     ("tmux", TERM, "tsl [count] [command]", "A grid of panes all running the same thing. Built for agents, works for anything."),
-    ("herdr", TERM, "Super + Ctrl + Return", "Herdr. Same Ctrl + Space prefix, and it survives detaching."),
     ("herdr", TERM, "hdl", "The tmux layouts again, for Herdr. hds, hdlm and hsl too."),
 
     # --------------------------------------------------------- terminal ----
     ("terminal", ("foot",), "Foot", "Omarchy's default terminal. No native tabs or splits, by design — that's tmux's job."),
     ("terminal", None, "Install > Terminal", "Foot, Alacritty, Ghostty or Kitty. The last three have native tabs and splits."),
-    ("terminal", None, "Setup > Defaults > Terminal", "Switches between the ones you've installed. Super + Return follows."),
+    ("terminal", None, "Setup > Defaults > Terminal", "Switches between the terminals you've installed."),
 
     # ----------------------------------------------------------- agents ----
     ("agents", AGENT, "Super + Shift + Ctrl + A", "Launches your default agent in its own window, starting in ~/Work."),
@@ -1562,17 +1598,22 @@ KNOWLEDGE = [
 
     # ---------------------------------------------------------- ghostty ----
     ("ghostty", ("ghostty",), "Ctrl + Shift + E", "New split below. Ctrl + Shift + O splits beside."),
-    ("ghostty", ("ghostty",), "Ctrl + Shift + T", "New tab. Ctrl + Shift + Arrows moves between them."),
+    ("ghostty", ("ghostty",), "Ctrl + Shift + T", "New tab."),
+    ("ghostty", ("ghostty",), "Ctrl + Shift + Arrows", "Move between tabs."),
     ("ghostty", ("ghostty",), "Super + Ctrl + Shift + Arrows", "Resize a split by 10 lines. Add Alt for 100."),
-    ("ghostty", ("ghostty",), "Shift + Pg Up/Down", "Scroll the history. Ctrl + Left mouse opens a link."),
+    ("ghostty", ("ghostty",), "Shift + Pg Up/Down", "Scroll the history."),
+    ("ghostty", ("ghostty",), "Ctrl + Left Mouse", "Open the link under the pointer."),
 
     # ----------------------------------------------------------- neovim ----
     ("neovim", NVIM, "Space", "The leader. Press it and wait — every option explains itself. Start here when lost."),
-    ("neovim", NVIM, "Space Space", "Fuzzy find a file. Space S G greps their contents with a preview."),
-    ("neovim", NVIM, "Space E", "Toggle the file tree. Ctrl + W W hops between it and the editor."),
+    ("neovim", NVIM, "Space Space", "Fuzzy find a file."),
+    ("neovim", NVIM, "Space S G", "Search inside every file, with a preview."),
+    ("neovim", NVIM, "Space E", "Toggle the file tree."),
+    ("neovim", NVIM, "Ctrl + W W", "Hop between the file tree and the editor."),
     ("neovim", NVIM, "Space G G", "lazygit, floating, from the current directory."),
-    ("neovim", NVIM, "Shift + H", "Left through the open tabs. Shift + L right, Space B D closes."),
-    ("neovim", NVIM, "Space B O", "Close every tab but this one. Space U W toggles soft wrap."),
+    ("neovim", NVIM, "Shift + H", "Left through the open tabs. Shift + L goes right."),
+    ("neovim", NVIM, "Space B O", "Close every tab but this one. Space B D closes this one."),
+    ("neovim", NVIM, "Space U W", "Toggle soft wrap."),
     ("neovim", NVIM, "?", "In the file tree, lists every command it has."),
     ("neovim", NVIM, "Ctrl + Left/Right Arrow", "Narrows or widens the focused window, two columns a press. The sidebar, or any split."),
     ("neovim", TERM, "n", "The alias for nvim. n myfile.txt opens just that one."),
@@ -1580,22 +1621,27 @@ KNOWLEDGE = [
     ("neovim", NVIM, "lazyvim.org/keymaps", "Everything LazyVim binds, on one page. Bookmark it, you'll be back."),
 
     # -------------------------------------------------------------- git ----
-    ("git", ("lazygit",), "Tab", "Moves between lazygit's panes. Space stages, c commits, ? lists all."),
+    ("git", ("lazygit",), "Tab", "Moves between lazygit's panes."),
+    ("git", ("lazygit",), "Space", "In lazygit, stages the file you are on."),
+    ("git", ("lazygit",), "c", "In lazygit, commits what is staged."),
+    ("git", ("lazygit",), "?", "In lazygit, every key it has."),
     ("git", TERM, "gh auth login", "Then gh repo clone org/repo reaches your private repositories."),
 
     # ----------------------------------------------------------- docker ----
-    ("docker", ("lazydocker", "docker"), "s", "Stops a container in lazydocker. r restarts, ? lists everything."),
+    ("docker", ("lazydocker", "docker"), "s", "Stops a container in lazydocker. r restarts it."),
+    ("docker", ("lazydocker", "docker"), "?", "In lazydocker, every key it has."),
     ("docker", ("lazydocker", "docker"), "Install > Development > Docker DB", "The common databases, configured for local work."),
 
     # ------------------------------------------------------------- btop ----
     ("btop", ("btop",), "Super + T", "Activity opens floating. This tiles it like anything else."),
 
     # ----------------------------------------------------- file manager ----
-    ("files", ("folio", "nautilus", "files"), "Ctrl + L", "Go to a path. Backspace goes up a folder."),
+    ("files", ("folio", "nautilus", "files"), "Ctrl + L", "Type a path and go there."),
+    ("files", ("folio", "nautilus", "files"), "Backspace", "Up one folder."),
     ("files", ("folio", "nautilus", "files"), "Space", "Preview the file; arrows walk through the rest."),
 
     # ---------------------------------------------------------- browser ----
-    ("browser", WEB, "Install > Web App", "Turns a URL into a launcher. Log in with a real browser first."),
+    ("browser", WEB, "Install > Web App", "Turns a URL into an app of its own. Log in with a real browser first."),
 
     # ---------------------------------------------------------- grammar ----
     # The shape of the map, not its contents. Fractions are from the 4.6.3
@@ -1613,7 +1659,8 @@ KNOWLEDGE = [
 
     # ------------------------------------------------------------ emoji ----
     ("emoji", None, "Shift + CapsLock M S", "A smile. M H a heart, M Y a thumbs up."),
-    ("emoji", None, "Shift + CapsLock Space Space", "An em dash. Space N your name, Space E your email. Small mercies, daily."),
+    ("emoji", None, "Shift + CapsLock Space Space", "An em dash."),
+    ("emoji", None, "Shift + CapsLock Space N", "Your name. Space E is your email. Small mercies, daily."),
 ]
 
 # The first hour. While any of these is unseen, ambient tips come from here
@@ -1629,13 +1676,13 @@ FUNDAMENTAL = frozenset([
     "apps:Super + Return",                  # terminal
     "apps:Super + Shift + Return",          # browser
     "windows:Super + W",                    # close the window
-    "workspaces:Super + 1/2/3/4",           # workspaces, Shift to bring the window
-    "windows:Super + Arrow",                # focus, Shift to swap
+    "workspaces:Super + 1/2/3/4",           # workspaces
+    "windows:Super + Arrow",                # focus
     "windows:Super + T",                    # tiling vs floating
     "windows:Super + F",                    # full screen, full width
     "windows:Super + Escape",               # lock, suspend, shut down: how to leave
-    "panels:Super + Ctrl + N",              # network, and the other panels
-    "capture:Print Screen",                 # screenshot, recording
+    "panels:Super + Ctrl + N",              # network, and how to find the other panels
+    "capture:Print Screen",                 # screenshot
     "clipboard:Super + C",                  # copy and paste, in the terminal too
     "style:Super + Ctrl + T",               # the theme picker: the payoff
     "cli:omarchy update",                   # the right way to update
@@ -1845,16 +1892,17 @@ rebound = {}                    # curated tip id -> reason
 # less good). Names are what Omarchy's own installers use.
 NEEDS = {
     "ghostty": ["ghostty:Ctrl + Shift + E", "ghostty:Ctrl + Shift + T",
-                "ghostty:Super + Ctrl + Shift + Arrows", "ghostty:Shift + Pg Up/Down"],
-    "lazydocker": ["apps:Super + Shift + D", "docker:s"],
+                "ghostty:Super + Ctrl + Shift + Arrows", "ghostty:Shift + Pg Up/Down",
+                "ghostty:Ctrl + Shift + Arrows", "ghostty:Ctrl + Left Mouse"],
+    "lazydocker": ["apps:Super + Shift + D", "docker:s", "docker:?"],
     "cliamp": ["apps:Super + Shift + Alt + M"],
     "omawrite": ["apps:Super + Shift + W"],
-    "obsidian": ["style:Obsidian"],
+    "obsidian": ["style:Obsidian", "apps:Super + Shift + O"],
     "omacut": ["apps:Omacut"],
     "disktree-bin": ["apps:Disktree"],
-    "herdr": ["herdr:Super + Ctrl + Return", "herdr:hdl", "apps:Super + Ctrl + Return"],
+    "herdr": ["herdr:hdl", "apps:Super + Ctrl + Return"],
     "github-cli": ["git:gh auth login"],
-    "lazygit": ["git:Tab", "neovim:Space G G"],
+    "lazygit": ["git:Tab", "git:Space", "git:c", "git:?", "neovim:Space G G"],
     "tesseract": ["capture:Super + Ctrl + Print Screen"],
 }
 absent = {}                     # tip id -> reason, from one pacman query
@@ -3060,11 +3108,16 @@ STOCK = {
     'ALT+XF86MonBrightnessUp': 'Brightness up precise',
     'ALT+CTRL+DELETE': 'Close all windows',
     'ALT+CTRL+TAB': 'Focus on next monitor',
+    'ALT+CTRL+SUPER+B': 'Show battery remaining',
+    'ALT+CTRL+SUPER+C': 'Screenshot',
+    'ALT+CTRL+SUPER+COMMA': 'Toggle silencing notifications',
     'ALT+CTRL+SUPER+D': 'Calendar',
+    'ALT+CTRL+SUPER+DELETE': 'Toggle laptop display mirroring',
     'ALT+CTRL+SUPER+E': 'World clock',
     'ALT+CTRL+SUPER+F': 'Toggle full screen desktop',
     'ALT+CTRL+SUPER+R': 'Show reminders',
     'ALT+CTRL+SUPER+T': 'Show time',
+    'ALT+CTRL+SUPER+W': 'Toggle weather',
     'ALT+CTRL+SUPER+Z': 'Reset zoom',
     'ALT+SHIFT+XF86AudioPlay': 'Previous track',
     'ALT+SHIFT+SUPER+1': 'Move window silently to workspace 1',
@@ -3090,6 +3143,7 @@ STOCK = {
     'ALT+SUPER+F': 'Full width',
     'ALT+SUPER+G': 'Move active window out of group',
     'ALT+SUPER+HOME': 'Save window width',
+    'ALT+SUPER+L': 'Cycle workspace layout back',
     'ALT+SUPER+MINUS': 'Expand window left a little',
     'ALT+SUPER+RETURN': 'Tmux',
     'ALT+SUPER+S': 'Move window to scratchpad',
@@ -3112,9 +3166,12 @@ STOCK = {
     'CTRL+SUPER+7': 'Bar panel 7',
     'CTRL+SUPER+8': 'Bar panel 8',
     'CTRL+SUPER+9': 'Bar panel 9',
+    'CTRL+SUPER+A': 'Audio',
+    'CTRL+SUPER+B': 'Bluetooth',
     'CTRL+SUPER+BACKSPACE': 'Toggle single-window square aspect',
     'CTRL+SUPER+C': 'Capture menu',
     'CTRL+SUPER+COMMA': 'Control notifications with the keyboard',
+    'CTRL+SUPER+D': 'Display',
     'CTRL+SUPER+DELETE': 'Toggle laptop display',
     'CTRL+SUPER+E': 'Emojis',
     'CTRL+SUPER+F': 'Tiled full screen',
@@ -3124,6 +3181,7 @@ STOCK = {
     'CTRL+SUPER+LEFT': 'Move grouped window focus left',
     'CTRL+SUPER+N': 'Network',
     'CTRL+SUPER+O': 'Toggle menu',
+    'CTRL+SUPER+P': 'Power',
     'CTRL+SUPER+PERIOD': 'Transcode',
     'CTRL+SUPER+PRINT': 'Extract text (OCR) from screenshot',
     'CTRL+SUPER+R': 'Set reminder',
@@ -3133,15 +3191,24 @@ STOCK = {
     'CTRL+SUPER+T': 'Theme menu',
     'CTRL+SUPER+V': 'Clipboard manager',
     'CTRL+SUPER+W': 'Background switcher',
+    'CTRL+SUPER+X': 'Agents',
     'CTRL+SUPER+Z': 'Zoom in',
     'SHIFT+XF86AudioMute': 'Switch audio output',
     'SHIFT+XF86AudioPlay': 'Switch media source',
+    'SHIFT+XF86MonBrightnessDown': 'Brightness minimum',
+    'SHIFT+XF86MonBrightnessUp': 'Brightness maximum',
+    'SHIFT+SUPER+1': 'Move window to workspace 1',
+    'SHIFT+SUPER+2': 'Move window to workspace 2',
+    'SHIFT+SUPER+3': 'Move window to workspace 3',
+    'SHIFT+SUPER+4': 'Move window to workspace 4',
     'SHIFT+SUPER+A': 'ChatGPT',
     'SHIFT+SUPER+BACKSPACE': 'Toggle window gaps',
+    'SHIFT+SUPER+COMMA': 'Dismiss all notifications',
     'SHIFT+SUPER+D': 'Docker',
     'SHIFT+SUPER+DOWN': 'Swap window down',
     'SHIFT+SUPER+F': 'File manager',
     'SHIFT+SUPER+G': 'Signal',
+    'SHIFT+SUPER+GRAVE': 'Move window to Quake console',
     'SHIFT+SUPER+LEFT': 'Swap window to the left',
     'SHIFT+SUPER+M': 'Music',
     'SHIFT+SUPER+N': 'Editor',
@@ -3189,6 +3256,7 @@ STOCK = {
     'SUPER+W': 'Close window',
     'SUPER+X': 'Universal cut',
     'SUPER+mouse:272': 'Move window',
+    'SUPER+mouse:273': 'Resize window',
     'SUPER+mouse_down': 'Scroll active workspace forward',
     'SUPER+mouse_up': 'Scroll active workspace backward',
 }
@@ -3211,7 +3279,10 @@ def taught_keys(tip, binds):
     mods = parsed[0] if parsed else frozenset()
     found = [(mods, k) for k in parsed[1]] if parsed else []
     for m in MENTION.findall(tip[3]):
-        mm, mk = parse_keys(m)
+        mention = parse_keys(m)
+        if not mention:             # "Super + Ctrl and a letter" names no key
+            continue
+        mm, mk = mention
         if not parsed and "SUPER" not in mm:
             continue
         found += [(mm if (mm, k) in binds else mm | mods, k) for k in mk]
@@ -3261,7 +3332,10 @@ def verify_tips(tips, binds):
         # "Alt + K for tmux" under a Super + K heading means Super + Alt + K
         # — so a mention gets the heading's modifiers before it counts as gone.
         for m in MENTION.findall(t[3]):
-            mm, mk = parse_keys(m)
+            mention = parse_keys(m)
+            if not mention:             # "Super + Ctrl and a letter" names no key
+                continue
+            mm, mk = mention
             if _missing(binds, mm, mk) and _missing(binds, mm | mods, mk):
                 out[tip_id(t)] = "%s: mentions %s, not bound" % (t[2], m)
                 break

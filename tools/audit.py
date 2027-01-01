@@ -57,8 +57,17 @@ ck("11 context routing", ok)
 q = m.Pet(O, m.KNOWLEDGE)
 ck("12 unknown app silent",
    all(q.pick(cls="steam", context="steam x") is None for _ in range(20)))
-t = q.pick(); q.mark_known(t)
-ck("13 retirement persists", m.tip_id(t) in m.load_known())
+t = q.pick(); m.save_json(m.KNOWN, [m.tip_id(t)])
+kept_out = m.Pet(O, m.KNOWLEDGE)
+ck("13 tips retired in an older version stay retired", m.tip_id(t) in m.load_known()
+   and m.tip_id(t) in kept_out.known)
+ctx_pet = m.Pet(O, m.KNOWLEDGE); ctx_pet.seen = set(); ctx_pet.known = set(); ctx_said = []
+while len(ctx_said) < 40:
+    c = ctx_pet.pick(cls="foot", context="foot btop")
+    if c is None: break
+    ctx_said.append(m.tip_id(c))
+ck("76 an app's tips are each said once a pass, then he leaves it alone",
+   ctx_said and len(ctx_said) == len(set(ctx_said)) < 40, "%d for btop: %s" % (len(ctx_said), ctx_said))
 pp = m.Pet(O, m.KNOWLEDGE); pp.shown = 0
 ck("14 chatter starts low", abs(pp.chatter_share() - 0.15) < 1e-9)
 pp.shown = 10**6
@@ -498,7 +507,7 @@ ctx = m.GLib.MainContext.default(); end = time.monotonic() + 0.4
 while time.monotonic() < end: ctx.iteration(False); time.sleep(0.01)
 ck("36 hidden does no work", "tick" in started and after_stop == {} and ticks["n"] == 0,
    "sources while shown %s; after stop %s; callbacks in 0.4s hidden: %d" % (sorted(started), after_stop, ticks["n"]))
-# Snooze must show. Through the real middle-click handler on the app above:
+# Snooze must show. Through the real two-finger handler on the app above:
 # he answers standing, lies down once the line has cleared, and the render
 # key moves on the change so the frame is actually drawn; the second click
 # stands him up and he stays up while someone is there. Hidden he is never
@@ -508,8 +517,8 @@ def run_pet(q, secs, start, dt=.033):
     for _ in range(int(secs / dt)):
         now += dt; q.step(dt, now, 1920, 1080)
     return now
-mid = types.SimpleNamespace(get_current_button=lambda: 2)
-q = app.pet; q.seen = set(); q.present_until = 1e9; q.next_talk = q.next_roam = 1e9; quiet_idles(q)
+mid = types.SimpleNamespace(get_current_button=lambda: 3)
+q = app.pet; q.current = None; app._twoed = -1.0; q.seen = set(); q.present_until = 1e9; q.next_talk = q.next_roam = 1e9; quiet_idles(q)
 m.visible = True
 base = m.GLib.get_monotonic_time() / 1e6          # on_click reads the real clock, so
 t = run_pet(q, 2, base); k0 = q.render_key()      # the simulated one starts there too
@@ -517,14 +526,39 @@ app.on_click(mid, 1, 0, 0); snoozed = q.snoozing(t)
 q.step(.033, t + .033, 1920, 1080); said_standing = q.pose == "stand" and bool(q.text)
 t = run_pet(q, 4, t); lay = q.pose == "rest" and not q.text; k1 = q.render_key()
 t = run_pet(q, 60, t); stayed = q.pose == "rest"
-app.on_click(mid, 1, 0, 0); woke = not q.snoozing(t)
+app.on_tap(t); woke = not q.snoozing(t)
 q.step(.033, t + .033, 1920, 1080); up = q.pose == "settle"; k2 = q.render_key()
 t = run_pet(q, 60, t); stayed_up = q.pose == "stand"
-ck("43 middle click lies him down; again stands him up", snoozed and said_standing and lay and stayed
+ck("43 two fingers with no tip up lies him down; one tap stands him up", snoozed and said_standing and lay and stayed
    and woke and up and stayed_up and k0 != k1 and k1 != k2 and k0[4] != k1[4],
    "click -> snoozed %s, answers standing %s, lying after the line %s, still lying at 60s %s; "
    "click -> awake %s, rising next frame %s, standing at 60s %s; key moved %s" % (
        snoozed, said_standing, lay, stayed, woke, up, stayed_up, k0 != k1 and k1 != k2))
+# One finger for more, two for less, whatever is on screen. A tap is always a
+# tip, a double tap one tap, a fifth quick one a poke. Two fingers is always
+# the hour's quiet, tip up or not, and a mouse wheel the same; either gesture
+# wakes him. Nothing a finger can do is permanent: no tip is ever lost.
+kept_pet, keep_save = dict(vars(q)), m.save_json      # every field back afterwards
+m.save_json = lambda *a, **k: None
+q.known = set(); q.seen = set(); q.snooze_until = 0.0; q.current = None; app._taps = []
+app._tapped = app._twoed = -1.0; g = t + 100; tapped = []
+for _ in range(4):
+    app.on_tap(g); tapped.append(bool(q.current) and q.text == q.current[3]); g += 2
+shown_tip = q.current; app.on_tap(g - 2 + .1); double_ok = q.current is shown_tip
+app.on_tap(g); poked = q.text in m.POKES and q.current is None
+g += 20; app.on_tap(g); app.on_two(g + 1); quiet_tip = q.snoozing(g + 1)
+app.on_two(g + 1.1); double_two = q.snoozing(g + 1.1)
+app.on_tap(g + 3); tap_wakes = not q.snoozing(g + 3)
+q.text = None; app.on_two(g + 5); quiet_bare = q.snoozing(g + 5)
+app.on_two(g + 7); two_wakes = not q.snoozing(g + 7); none_lost = not q.known
+app._twoed = -1.0; app.on_click(types.SimpleNamespace(get_current_button=lambda: 2), 1, 0, 0)
+wheel = q.snooze_until > 0
+vars(q).clear(); vars(q).update(kept_pet); m.save_json = keep_save
+ck("75 one finger is always a tip, two always the hour's quiet, either wakes him, a mouse wheel is the same as two; no gesture is permanent",
+   all(tapped) and double_ok and poked and quiet_tip and double_two and tap_wakes and quiet_bare
+   and two_wakes and none_lost and wheel,
+   "taps %s; double %s; fifth is a poke %s; quiet with a tip up %s, without %s; double two %s; tap wakes %s; two wakes %s; none lost %s; wheel %s" % (
+       tapped, double_ok, poked, quiet_tip, quiet_bare, double_two, tap_wakes, two_wakes, none_lost, wheel))
 # Being away shows the same way: parked and quiet, he lies down when presence
 # lapses -- not before -- and the first sign of activity stands him up on the
 # next frame. --still gets the pose too: it is not movement.
@@ -636,6 +670,7 @@ ck("47 settle frame held ~150ms both ways; a word and a walk get up through it",
 q = fresh_pet(); q.present_until = 1e9; q.snooze_until = 1e9; q.next_talk = q.next_roam = 1e9
 t = run_pet(q, 2, 0.0); assert q.pose == "rest"
 q.next_doze = 1e9                                    # awake throughout: the cud rhythm alone (50 has the doze)
+quiet_idles(q)                                      # and no graze as the standing minute ends
 chews = []; changes = 0; k = q.render_key(); was = q.chew; gaps = []; last = None; mid_bout = q.chews_left > 0
 for i in range(int(600 / .033)):
     t += .033; q.step(.033, t, 1920, 1080)

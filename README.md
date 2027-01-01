@@ -33,10 +33,10 @@ Yoru is built against that autopsy, point by point.
 | Clippy did this | Yoru does this |
 |---|---|
 | Interrupted your work with a modal prompt | Never blocks anything. He's a transparent overlay; clicks pass straight through him |
-| Re-offered help you'd already declined, forever | Left click a tip to retire it **permanently** |
+| Re-offered help you'd already declined, forever | He remembers what he has said and goes through everything else before he repeats a tip |
 | Kept no memory of you between sessions | `known.json` and `seen.json` persist; he gets sharper over time |
 | Watched you while you worked | Faces **away** from your screen, and turns to you only when he has something to say |
-| Was hard to turn off | Middle click snoozes an hour. `Ctrl+C` kills him. No daemon, no service |
+| Was hard to turn off | Two fingers quiets him for an hour. `Ctrl+C` kills him. No daemon, no service |
 | Talked to an empty chair | Detects idle and stops spending tips when you're gone |
 | Was "patronizing" to experts | Teaches keybindings — skills you keep — rather than doing things for you |
 
@@ -144,7 +144,7 @@ your home unless shown otherwise.
 |---|---|---|
 | `state.json` | after a drag, the intro, and each tip | `x`, `y`, `shown`, `passes`, `introduced` |
 | `seen.json` | each tip | ids of tips said this pass |
-| `known.json` | left click on a tip; `--forget-known` empties it | ids of tips you retired |
+| `known.json` | `--forget-known` empties it | ids of tips you retired in 1.1.0 or earlier; still honoured |
 | `.<name>.*.tmp` | during each write | written and renamed into place, so a crash can't truncate the file |
 
 **Runs** — every subprocess, with its arguments
@@ -276,10 +276,8 @@ installed release, not the branch.
 
 | Action | What happens |
 |---|---|
-| **Right click** | A tip, now |
-| **Left click a tip** | "I know this." Retired permanently |
-| **Left click otherwise** | He says something |
-| **Middle click** | Snooze one hour. He lies down; again to wake him. On a trackpad, three fingers — a tap or a press, both work out of the box |
+| **One finger** (left click) | A tip, now. Tap again for another |
+| **Two fingers** (right click) | Quiet for an hour. He lies down; tap him to wake him |
 | **Drag** | Move him. The spot is remembered across reboots |
 | **Super + Ctrl + Y** | Hide him entirely. Again to bring him back |
 | **Super + Ctrl + Shift + Y** | Swap the character: the deer for The Dane, and back. Same spot, same way round, same everything |
@@ -301,7 +299,7 @@ From the terminal, no GUI involved:
 ```bash
 yoru --ask screenshot     # search all 201 tips
 yoru --list               # everything, grouped by topic
-yoru --forget-known       # un-retire everything
+yoru --forget-known       # bring back tips retired in 1.1.0 or earlier
 ```
 
 ### Flags
@@ -380,8 +378,8 @@ away, he still gets up for the odd walk and lies back down. He gets up when the
 hour is over or you come back, and before he says or does anything else. Both
 ways go through one held frame — head back, body partway down, legs bent —
 and that frame earns its keep: lying down is the only visible sign of either
-state, so without a moment of transition there is no way to tell a middle
-click landed except to middle click again, which undoes it. `--still` keeps
+state, so without a moment of transition there is no way to tell a
+two-finger tap landed except to do it again, which undoes it. `--still` keeps
 the pose. It isn't movement.
 
 He lives on one monitor. A layer surface belongs to a single output, and the
@@ -604,7 +602,7 @@ I chose the problem and wrote the spec. Claude Code wrote most of the code.
 
 There is no unit-test suite and no CI. What checks him is in `tools/`:
 
-- `audit.py`: 74 checks of how he behaves, among them the hide toggle, the cadence, the flags,
+- `audit.py`: 76 checks of how he behaves, among them the hide toggle, the cadence, the flags,
   his facing and gaits, and both characters drawn legibly in every shipped theme.
   `release.sh` will not tag a release unless every check passes.
 - `verify-tips.py` and `stock-binds.lua` hold each keybinding tip against the installed

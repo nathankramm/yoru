@@ -22,7 +22,8 @@ What he does
                  pass through the corpus. Never a tip twice until he's run out.
     Contextual — when you focus a new app he offers something for that app,
                  at most twice per app per day, never inside the cooldown.
-    On demand  — right click for the next tip, middle click to snooze an hour.
+    On demand  — tap him for a tip. Two fingers (or a right click) quiets him
+                 for an hour; a tap wakes him.
 
 Deps (Arch / Omarchy)
     sudo pacman -S --needed python-gobject gtk4 gtk4-layer-shell python-cairo
@@ -479,7 +480,7 @@ REST_HEAD = (-2, 7)
 # folding forward at the hock, fore folding back at the knee -- with only
 # what shows below the body drawn. Without it the change is a teleport,
 # and it is the one moment the user is watching, because it is what
-# confirms the middle click took.
+# confirms the snooze took.
 SETTLE_SHIFT = (0, 2)
 SETTLE_HEAD = (-2, 4)
 SETTLE_LEGS = dict(r1=0, r2=1, f1=0, f2=-1)
@@ -1703,12 +1704,15 @@ POKES = [
     "Careful. I startle.",
     "Hm.",
     "I was watching the workspaces. They're fine.",
-    "Right click me if you want something useful.",
+    "One tap, one tip. I am not a slot machine.",
     "I'm not a button.",
     "Poke a paperclip and it offers you a letter template. You got me instead.",
     "Mid-sentence.",
     "The lid was open for a reason.",
 ]
+
+# Bump when what a tap does changes, so people who met him before hear it.
+GESTURES = 2
 
 # Lines only one of the two can say. A man at a desk does not graze.
 ONLY = {
@@ -1908,12 +1912,9 @@ def load_seen():
 
 
 def load_known():
-    """Tips the user has explicitly said they already know.
-
-    Swartz's etiquette finding — an assistant that keeps offering help you
-    have already declined is the single most resented thing Clippy did, and
-    it is what made it feel like it was talking down to experts. Acknowledged
-    tips are gone for good.
+    """Tips retired by hand in 1.1.0 or earlier. Nothing adds to these now:
+    seen.json keeps him from repeating himself without being told. They were
+    promised gone for good, so they stay gone.
     """
     return _load_set(KNOWN)
 
@@ -2436,6 +2437,12 @@ class Pet:
             pool = basics
         pool = [t for t in pool if tip_id(t) not in self.known] or pool
         fresh = [t for t in pool if tip_id(t) not in self.seen]
+        if context is not None and not fresh:
+            # Said everything he has for this app. Opening it every day must
+            # not bring the same two tips every day; they come round again
+            # with the next pass.
+            debug("tip (%s): all %d for %r already said", why, len(pool), cls)
+            return None
         tip = random.choice(fresh or pool)
         debug("tip (%s): %s — %d unseen of %d candidates%s%s", why, tip_id(tip),
               len(fresh), len(pool), (" for %r" % cls) if context is not None else "",
@@ -2443,11 +2450,6 @@ class Pet:
         self.mark_seen(tip)
         self.current = tip
         return tip
-
-    def mark_known(self, tip):
-        self.known.add(tip_id(tip))
-        debug("known: retired %s (%d retired)", tip_id(tip), len(self.known))
-        save_json(KNOWN, sorted(self.known))
 
     def say(self, head, text, secs, now):
         # Head up before he says anything. Off the ground too, but that
@@ -2477,7 +2479,8 @@ class Pet:
         return 0.15 + 0.25 * progress
 
     def next_ambient(self, why="ambient"):
-        if random.random() < self.chatter_share():
+        # Asked for a tip, he gives one. The remarks are for his own time.
+        if why != "asked" and random.random() < self.chatter_share():
             self.current = None
             hour = datetime.datetime.now().hour
             debug("chatter (%s): share %.2f after %d tips shown", why,
@@ -2561,8 +2564,8 @@ class Pet:
         # stepped at all, so hidden he never lies down either.
         #
         # Both ways go through one held frame, the settle, or the change is
-        # a teleport. Its destination can flip mid-hold (a second middle
-        # click 100ms after the first) and it simply lands on the new one.
+        # a teleport. Its destination can flip mid-hold (a tap that
+        # wakes him right after the snooze) and it simply lands on the new one.
         # He waits for the laptop to be shut before he goes down, which is
         # what the `view` test is: a character with no views is never held
         # up by it.
@@ -3371,7 +3374,7 @@ def main(argv=None):
     p.add_argument("--verify-report", action="store_true",
                    help="show which tips this machine's bindings rule out, and exit")
     p.add_argument("--forget-known", action="store_true",
-                   help="un-retire every tip you've marked as known")
+                   help="bring back tips you retired in 1.1.0 or earlier")
     p.add_argument("--debug", action="store_true",
                    help="log every decision to stderr, for bug reports")
     opts = p.parse_args(argv)
@@ -3672,6 +3675,8 @@ def build_app(opts, tips):
             area.add_controller(drag)
 
             self.win, self.area = win, area
+            self._tapped = self._twoed = -1.0
+            self._taps = []
             # --no-theme means the built-in palette and no look at the theme
             # files at all, at start or later.
             self._theme_stamp = None
@@ -3690,7 +3695,7 @@ def build_app(opts, tips):
             # going cannot hand the default back.
             win.connect("realize", self.on_realize)
             win.present()
-            if not read_state().get("introduced"):
+            if read_state().get("introduced") != GESTURES:
                 GLib.timeout_add_seconds(4, self.intro)
             _on_visibility.append(self.set_visible)
             _on_swap.append(self.pet.request_swap)
@@ -3776,19 +3781,53 @@ def build_app(opts, tips):
             now = GLib.get_monotonic_time() / 1e6
             button = gesture.get_current_button()
             pet = self.pet
-            if button == 3:                                   # next tip
-                head, text = pet.next_ambient(why="asked")
-                pet.say(head, text, 9.0, now)
-            elif button == 2:                                 # snooze
-                if pet.snoozing(now):
-                    pet.snooze_until = 0.0
-                    debug("snooze: off (middle click)")
-                    pet.say(None, "Back. What did I miss?", 3.0, now)
-                else:
-                    pet.snooze_until = now + 3600
-                    debug("snooze: on for 3600s (middle click)")
-                    pet.say(None, "Quiet for an hour. Middle click to undo.",
-                            3.0, now)
+            if button in (2, 3):
+                self.on_two(now)
+
+        # One finger asks for more of him, two fingers for less. Most of the
+        # people who run this are on a touchpad, where a tap is a left click,
+        # a two-finger tap is a right click (Omarchy's default), and three
+        # fingers belong to Omarchy's own gestures -- so nothing needs three.
+        # Each gesture means one thing whatever is on screen, and one tap
+        # undoes either, so a stray touch costs nothing. There was an "I know
+        # this one" that retired a tip for good; he keeps track by himself.
+        def on_tap(self, now):
+            """One finger, or a left click that didn't drag."""
+            pet = self.pet
+            if pet.snoozing(now):
+                return self.wake(now)
+            if now - self._tapped < 0.35:                     # a double tap is one tap
+                return
+            self._tapped = now
+            self._taps = [t for t in self._taps if now - t < 12] + [now]
+            if len(self._taps) >= 5:                          # now he's just being poked
+                self._taps = []
+                pet.current = None
+                pet.say(None, pet.pokes.next(pet.character.name), 3.0, now)
+                return
+            head, text = pet.next_ambient(why="asked")
+            pet.say(head, text, 9.0, now)
+
+        def on_two(self, now):
+            """Two fingers, or any other mouse button: an hour of quiet."""
+            if now - self._twoed < 0.35:
+                return
+            self._twoed = now
+            if self.pet.snoozing(now):
+                self.wake(now)
+            else:
+                self.snooze(now)
+
+        def snooze(self, now):
+            self.pet.snooze_until = now + 3600
+            debug("snooze: on for 3600s")
+            self.pet.say(None, "Quiet for an hour. Tap me to undo.", 3.0, now)
+
+        def wake(self, now):
+            self.pet.snooze_until = 0.0
+            self._tapped = self._twoed = now
+            debug("snooze: off")
+            self.pet.say(None, "Back. What did I miss?", 3.0, now)
 
         def on_drag_begin(self, gesture, x, y):
             self.pet.mode = "drag"
@@ -3807,16 +3846,8 @@ def build_app(opts, tips):
             if pet.mode != "drag":
                 return
             if abs(dx) < 3 and abs(dy) < 3:                   # a poke, not a drag
-                now = GLib.get_monotonic_time() / 1e6
                 pet.mode = "home"
-                if pet.text and pet.current:
-                    # "I know this one." Gone for good.
-                    pet.mark_known(pet.current)
-                    pet.current = None
-                    pet.say(None, "Noted. You won't see that one again.",
-                            2.5, now)
-                elif not pet.snoozing(now):
-                    pet.say(None, pet.pokes.next(pet.character.name), 3.0, now)
+                self.on_tap(GLib.get_monotonic_time() / 1e6)
                 return
             pet.home_x, pet.home_y = pet.x, pet.y
             pet.mode = "home"
@@ -3893,21 +3924,20 @@ def build_app(opts, tips):
             return self._reschedule("context", self.poll_context, 2, now)
 
         def intro(self):
-            """Say hello once, ever — right click is his best feature and
-            nothing else advertises it."""
+            """Say hello once, and once more when what a tap does has changed —
+            tapping him is his best feature and nothing else advertises it."""
             if not visible:
                 return True     # try again once he is on screen
             now = GLib.get_monotonic_time() / 1e6
             self.pet.saw_activity(now)
             debug("intro: first run, saying hello")
             self.pet.say(self.pet.character.label,
-                         "I know the Omarchy manual. Right click for a tip, "
-                         "left click one to say you already know it and retire "
-                         "it, middle click (three fingers on a trackpad) to "
-                         "snooze, drag to move me.",
+                         "I know the Omarchy manual. Tap me for a tip. Two "
+                         "fingers, or a right click, and I'm quiet for an hour. "
+                         "Drag to move me.",
                          14.0, now)
             state = read_state()
-            state["introduced"] = True
+            state["introduced"] = GESTURES
             save_json(STATE, state)
             return False
 

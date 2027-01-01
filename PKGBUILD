@@ -1,6 +1,6 @@
 # Maintainer: Nathan Kramm <nathan.h.kramm@gmail.com>
 pkgname=yoru
-pkgver=1.3.0
+pkgver=1.3.1
 pkgrel=1
 pkgdesc="A pixel stag in the corner of your screen that teaches you Omarchy"
 arch=('any')
@@ -10,7 +10,7 @@ depends=('python' 'python-gobject' 'gtk4' 'gtk4-layer-shell' 'python-cairo' 'pan
 optdepends=('hyprland: focused-window context, live binding checks and the hide/show key')
 install=yoru.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('a0d0932f082207b5da11a3d05f903d4ff0423b267dc440a43bdd1ddb0a735293')
+sha256sums=('61322f6afa43b33286e4ae5bfa5d84472daf4d1e182cb2c1ac667cc893979c47')
 
 # The binary only. Starting him at login, the Super + Ctrl + Y toggle and the
 # Super + Ctrl + Shift + Y swap are lines in the user's own ~/.config/hypr,

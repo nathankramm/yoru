@@ -80,7 +80,7 @@ that too, and it's the right instinct.
 
 ## What he says
 
-Six of the 201, as `yoru --list` prints them:
+Six of the 201, as `yoru --list` prints them. [All of them are here](TIPS.md).
 
 ```
 == windows
@@ -602,9 +602,10 @@ I chose the problem and wrote the spec. Claude Code wrote most of the code.
 
 There is no unit-test suite and no CI. What checks him is in `tools/`:
 
-- `audit.py`: 76 checks of how he behaves, among them the hide toggle, the cadence, the flags,
+- `audit.py`: 77 checks of how he behaves, among them the hide toggle, the cadence, the flags,
   his facing and gaits, and both characters drawn legibly in every shipped theme.
   `release.sh` will not tag a release unless every check passes.
+- `make-tips.py` writes [TIPS.md](TIPS.md) from the tips in `yoru.py`.
 - `verify-tips.py` and `stock-binds.lua` hold each keybinding tip against the installed
   Omarchy files and your live `hyprctl binds`, not against the manual. The tips were checked
   this way against Omarchy 4.0.3, 4.0.4 and 4.6.3.

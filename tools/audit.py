@@ -24,6 +24,17 @@ def quiet_idles(q):
 
 src = open(os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "yoru.py")).read()
+# The public list of tips is generated. Edited by hand, or left behind by a
+# changed tip, it is wrong in public; release.sh stops here if it is.
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_sp = importlib.util.spec_from_file_location("make_tips", os.path.join(ROOT, "tools", "make-tips.py"))
+make_tips = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(make_tips)
+tips_page = make_tips.page(m)
+ck("77 TIPS.md is what make-tips.py writes, every tip on it and none of his idle lines",
+   open(os.path.join(ROOT, "TIPS.md")).read() == tips_page
+   and all("| %s | %s |" % (make_tips.code(t[2]), make_tips.prose(t[3])) in tips_page for t in m.KNOWLEDGE)
+   and not [s for s in m.CHATTER + m.LATE + m.POKES if make_tips.prose(s) in tips_page],
+   "%d tips; run python3 tools/make-tips.py > TIPS.md if this fails" % len(m.KNOWLEDGE))
 ck("1 hide toggle", "SIGUSR1" in src and "--start-hidden" in src)
 ck("2 verification", "HYPR_TOPICS" in src and "--verify-report" in src)
 # Ranges, not exact counts: an exact triple fails every time a line is added,

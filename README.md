@@ -288,10 +288,11 @@ They send `SIGUSR1` and `SIGUSR2` and the process keeps running, so his
 position, snooze state and which tips he's seen all survive either one.
 
 The swap is a transformation, not a cut. The deer is The Dane's spirit animal,
-and over about half a second one dissolves into the other, a scatter of pixels
-at a time — the deer's coarse, The Dane's fine, because they are drawn at
-different sizes, so you watch one become the other rather than one replace the
-other. He shuts the laptop before he changes and opens it after. The choice
+and it goes the way that should: his eyes light up, the stag rises behind him
+made of light, he turns to light himself and lifts away in sparks, and colour
+floods the stag from the eye outwards. Going back is the same story the other
+way round. The light is your theme's accent, and it takes under two seconds.
+He shuts the laptop before he changes and opens it after. The choice
 goes in `state.json`; he comes back as whoever he was. `yoru --swap` sends the
 same signal from a terminal.
 

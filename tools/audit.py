@@ -1090,7 +1090,7 @@ was_home, was_seen = (round(sw.pet.home_x + sw.pet.middle_of(sw.pet.character), 
                       sw.pet.home_y + sw.pet.h), set(sw.pet.seen)
 m.request_swap()                                # exactly what the signal calls
 seen_poses = []; keys = {sw.pet.render_key()[-1]}; morph_keys = []
-for _ in range(120):                            # the dissolve, then the laptop opening
+for _ in range(120):                            # the change, then the laptop opening
     sw.tick(); seen_poses.append(sw.pet.pose); keys.add(sw.pet.render_key()[-1])
     if sw.pet.pose == "morph":
         morph_keys.append(sw.pet.render_key())
@@ -1103,13 +1103,13 @@ kept = ((round(sw.pet.home_x + sw.pet.middle_of(sw.pet.character), 1),
 saved = m.read_state().get("sprite")
 again = m.Pet(types.SimpleNamespace(**dict(vars(O), scale=None, sprite=m.sprite_choice(None))), m.KNOWLEDGE)
 flagged = m.sprite_choice("yoru"); flagged_saved = m.read_state().get("sprite")
-ck("63 the swap dissolves one character into the other in a running app: his weight stays where it was, his feet stay on the ground, he faces the same way; the snooze, the home and the tips he has spent come through it; it persists",
+ck("63 the swap turns one character into the other in a running app: his weight stays where it was, his feet stay on the ground, he faces the same way; the snooze, the home and the tips he has spent come through it; it persists",
    was[0] == "yoru" and now_[0] == "dane" and now_[1:5] == was[1:5] and (was[5], now_[5]) == (2, 2)
    and "morph" in seen_poses and "settle" not in seen_poses and seen_poses[-1] == "stand"
    and keys == {"yoru", "yoru>dane", "dane"} and kept and saved == "dane"
    and len(morph_keys) == len(set(morph_keys))
    and again.character.name == "dane" and flagged == "yoru" and flagged_saved == "yoru",
-   "%s @%dx -> %s @%dx over %d frames; poses %s; x and ground line kept %s; snooze, home and seen kept %s; render keys %s, all %d dissolve frames distinct %s; state.json %r; next start %s; --sprite yoru -> %s saved %r" % (
+   "%s @%dx -> %s @%dx over %d frames; poses %s; x and ground line kept %s; snooze, home and seen kept %s; render keys %s, all %d frames of it distinct %s; state.json %r; next start %s; --sprite yoru -> %s saved %r" % (
        was[0], was[5], now_[0], now_[5], len(seen_poses),
        "".join("~" if p == "morph" else "." for p in seen_poses),
        now_[1:5] == was[1:5], kept, sorted(keys), len(morph_keys),
@@ -1123,13 +1123,13 @@ m.SPRITES["tall"] = tall
 try:
     p = sw.pet; bottom = p.y + p.h; hb = p.home_y + p.h
     p.request_swap("tall"); p.pose = "stand"
-    for _ in range(90):                               # the laptop folds, then the dissolve
+    for _ in range(240):                               # the laptop folds, then the change
         sw.tick(); time.sleep(0.02)
         if p.character.name == "tall": break
     grew = (p.character.name == "tall" and p.px == 3 and p.h == 64 * 3 and p.y + p.h == bottom
             and p.home_y + p.h == hb)
     p.request_swap("dane")
-    for _ in range(90):
+    for _ in range(240):
         sw.tick(); time.sleep(0.02)
         if p.character.name == "dane": break
     back = p.character.name == "dane" and p.px == 2 and p.y + p.h == bottom
@@ -1367,7 +1367,7 @@ both_ = all(m.dane_pixels(0, False, p_) != m.painted(m.unpack("dane")[p_], {"iri
 ck("70 the logo is on the lid, centred, tips away with it and is gone when it is shut",
    counts == [4, 4, 4, 3, 2, 0, 0, 0, 0] and centred and both_,
    "rows of it by view %s; centred %s; there through the coffee and the beard %s" % (counts, centred, both_))
-# The dissolve, measured. The swap is the one moment the user is watching
+# The transformation, measured. The swap is the one moment the user is watching
 # for -- it is the whole feedback for a keypress -- so this is about what
 # it costs and what survives it rather than about what it looks like; the
 # looking was done with tools/render-demo.py --acts swap.
@@ -1389,28 +1389,22 @@ def one_swap(start, snoozed=False, secs=4.0):
     rows = []
     for _ in range(int(secs / DTS)):
         t += DTS; q.step(DTS, t, 1920, 1080)
-        # where the drawn mass sits this frame, both of them together
-        xs, n = 0.0, 0
-        for c, dx, keep in ((q.character, 0.0, True), (q.morph, q.morph_shift(), False)):
-            if c is None:
-                continue
-            pts = m.sprite_pixels(q, c)
-            if q.morph is not None:
-                pts = m.morph_keep(pts, q.morph_progress(), keep)
-            pc = q.px_of(c)
-            xs += sum(q.x + dx + (x + .5) * pc for x, _, _ in pts); n += len(pts)
         mix = None
         if q.pose == "morph":
-            p = q.morph_progress()
-            out_all, in_all = m.sprite_pixels(q, q.character), m.sprite_pixels(q, q.morph)
-            out, into = m.morph_keep(out_all, p, True), m.morph_keep(in_all, p, False)
-            mix = (len(out) / float(len(out_all)), len(into) / float(len(in_all)),
-                   {c for _, _, c in out} | {c for _, _, c in into},
-                   {c for _, _, c in out_all} | {c for _, _, c in in_all},
-                   q.px_of(q.character), q.px_of(q.morph),
-                   q.y + q.h, q.y + q.h)          # both stand on the same line
+            drawn = m.morph_points(q)
+            whole = [{c for v in (ch.views or (None,)) for _, _, c in
+                      ch.pixels(0, False, "stand", **({"view": v} if v else {}))}
+                     for ch in (q.character, q.morph)]
+            light = set(m.spirit_tones())
+            share = [sum(1 for c, theirs in drawn.values() if theirs == who and c not in light)
+                     / float(len(m.sprite_pixels(q, ch)))
+                     for who, ch in ((False, q.character), (True, q.morph))]
+            lit = [[at for at, (c, theirs) in drawn.items() if theirs == who and c in light]
+                   for who in (False, True)]
+            mix = (share[0], share[1], {c for c, _ in drawn.values()},
+                   whole[0] | whole[1] | light, lit, drawn)
         rows.append((q.pose, q.view, q.character, q.morph, mix, q.render_key(),
-                     xs / max(1, n)))
+                     q.x + q.middle_of(q.character), q.x))
     after = (round(q.x + q.middle_of(q.character), 1), q.dir, q.y + q.h,
              round(q.home_x + q.middle_of(q.character), 1), set(q.seen), q.snooze_until)
     return q, before, after, rows
@@ -1420,56 +1414,79 @@ for start, other in (("yoru", "dane"), ("dane", "yoru")):
     q, before, after, rows = one_swap(start)
     mo = [i for i, r in enumerate(rows) if r[0] == "morph"]
     if not mo:
-        bad.append((start, "never dissolved")); continue
+        bad.append((start, "never changed")); continue
     held = len(mo) * DTS
     if abs(held - m.MORPH_SECS) > DTS * 1.5:
-        bad.append((start, "the dissolve ran %.2fs, not %.2f" % (held, m.MORPH_SECS)))
+        bad.append((start, "the change ran %.2fs, not %.2f" % (held, m.MORPH_SECS)))
     if mo != list(range(mo[0], mo[-1] + 1)):
-        bad.append((start, "something interrupted the dissolve"))
-    # door to door: the ask, the laptop, the dissolve, the laptop again
+        bad.append((start, "something interrupted the change"))
+    # door to door: the ask, the laptop, the change, the laptop again
     done = next((i for i, r in enumerate(rows)
                  if r[2].name == other and (not r[2].turn or r[1] == r[2].turn[0])), None)
     door = (done + 1) * DTS if done is not None else 99.0
-    if door > 2.0:
+    if door > 3.2:
         bad.append((start, "the whole swap took %.2fs" % door))
-    # every frame of the dissolve is a frame that gets drawn
+    # every frame of it is a frame that gets drawn
     keys = [rows[i][5] for i in mo]
     if any(x == y for x, y in zip(keys, keys[1:])):
-        bad.append((start, "a dissolve frame is never drawn"))
+        bad.append((start, "a frame of it is never drawn"))
     # he changes as himself: the laptop shut, the deer standing
     if rows[mo[0]][2].turn and rows[mo[0]][1] != rows[mo[0]][2].turn[-2]:
         bad.append((start, "his laptop was not shut: %s" % rows[mo[0]][1]))
     if any(rows[i][0] != "morph" for i in range(mo[0], mo[-1] + 1)):
-        bad.append((start, "he was not only dissolving"))
-    # the mix: him at the start, the other at the end, both in the middle
-    first, mid, last = rows[mo[0]][4], rows[mo[len(mo) // 2]][4], rows[mo[-1]][4]
-    if not (first[0] > 0.85 and first[1] < 0.15):
-        bad.append((start, "it does not start on him: %.2f/%.2f" % first[:2]))
-    if not (last[0] < 0.15 and last[1] > 0.85):
+        bad.append((start, "he was not only changing"))
+    # The story, in order: him, lit eyes and nothing else; the other stands
+    # behind him as light while he is still himself; both are light; then the
+    # other is real and he is gone.
+    def at(p):
+        return rows[mo[min(len(mo) - 1, int(p * len(mo)))]][4]
+    first, behind, both, last = at(0.05), at(0.36), at(0.58), rows[mo[-1]][4]
+    if not (first[0] > 0.97 and first[1] == 0 and first[4][0] and not first[4][1]):
+        bad.append((start, "it does not start with his eyes: %.2f/%.2f" % first[:2]))
+    if not (behind[0] > 0.95 and behind[1] == 0 and len(behind[4][1]) > 250):
+        bad.append((start, "no spirit behind him: %.2f, %d of it" % (behind[0], len(behind[4][1]))))
+    if not (both[0] < 0.05 and both[1] == 0 and both[4][0] and both[4][1]):
+        bad.append((start, "they are not both light: %.2f/%.2f" % both[:2]))
+    if not (last[0] == 0 and last[1] > 0.97):
         bad.append((start, "it does not finish on the other: %.2f/%.2f" % last[:2]))
-    if not (0.2 < mid[0] < 0.8 and 0.2 < mid[1] < 0.8):
-        bad.append((start, "the middle is not a mix: %.2f/%.2f" % mid[:2]))
-    # nothing is blended -- every colour drawn is one of theirs, unmixed --
-    # and each keeps its own pixel size, on the one ground line they share
+    # the spirit stands above him and comes down to the ground he is on
+    tops = [max(up for _, up in d[4][1]) for d in (behind, both)]
+    if not tops[0] > tops[1] + 4 or min(up for (_, up), (_, t) in last[5].items() if t) != 0:
+        bad.append((start, "it did not come down to him: %s" % tops))
+    # nothing is blended: every colour is one of theirs or one of the four
+    # shades of the accent, and the two are drawn at one pixel size
     if any(not (rows[i][4][2] <= rows[i][4][3]) for i in mo):
-        bad.append((start, "a colour appeared that neither of them has"))
-    if any(rows[i][4][6] != rows[i][4][7] for i in mo):
-        bad.append((start, "they did not share the ground line"))
+        bad.append((start, "a colour appeared that is neither theirs nor the light"))
+    if len({q.px_of(c) for c in m.SPRITES.values()}) != 1:
+        bad.append((start, "they are not drawn at one pixel size"))
+    # It never stalls: after the eyes light, every frame differs from the one
+    # before, up to the last, and it starts and ends on the very drawings that
+    # stand either side of it.
+    shots = [{at: c for at, (c, _) in rows[i][4][5].items()} for i in mo]
+    still = [n for n in range(3, len(shots) - 1) if shots[n] == shots[n + 1]]
+    if still:
+        bad.append((start, "it stalls at frames %s" % still))
+    stands = {(x, c_.h - 1 - y): col for c_ in (m.SPRITES[other],)
+              for x, y, col in c_.pixels(0, False, "stand", **({"view": c_.own_view("closed")} if c_.views else {}))}
+    off = int((m.SPRITES[start].middle() - m.SPRITES[other].middle()))
+    ends = {(x - off, up): c for (x, up), c in shots[-1].items()}
+    if sum(ends.get(k) != stands.get(k) for k in set(ends) | set(stands)) > 30:
+        bad.append((start, "its last frame is not him standing"))
+    if any(r_[7] != int(r_[7]) for r_ in rows):
+        bad.append((start, "he was left between two pixels"))
     if before[:4] != after[:4] or before[4] != after[4]:
         bad.append((start, "something was lost: %s -> %s" % (before, after)))
     # And he does not slide. Anchoring the two canvases by their left edges
     # walked the visible mass ten pixels sideways every swap, in whichever
-    # direction the wider one lay; what is left is the scatter itself,
-    # which wanders a pixel or two and does not go anywhere.
+    # direction the wider one lay.
     seen_x = [r[6] for r in rows]
     wander = max(seen_x) - min(seen_x)
     net = seen_x[-1] - seen_x[0]
-    if wander > 4.0 or abs(net) > 1.0:
+    if wander > 0 or net:
         bad.append((start, "he slid: net %+.1f px, wander %.1f" % (net, wander)))
-    report.append("%s->%s %d frames/%.2fs, door to door %.2fs, middle %d%%/%d%%, "
-                  "%dpx and %dpx, mass net %+.1f px (wander %.1f)"
-                  % (start, other, len(mo), held, door, mid[0] * 100, mid[1] * 100,
-                     first[4], first[5], net, wander))
+    report.append("%s->%s %d frames/%.2fs, door to door %.2fs, %d pixels of spirit, "
+                  "moved %+.1f px"
+                  % (start, other, len(mo), held, door, len(behind[4][1]), net))
 # and snoozed he still changes: he stands up for it and lies back down
 qs, before_s, after_s, rows_s = one_swap("dane", snoozed=True, secs=6.0)
 slept = [r[0] for r in rows_s]
@@ -1477,7 +1494,7 @@ snoozed_ok = (before_s[5] == after_s[5] == 1e9 and "morph" in slept
               and slept[-1] == "rest" and qs.character.name == "yoru")
 if not snoozed_ok:
     bad.append(("snoozed", "%s, ended %s as %s" % ("morph" in slept, slept[-1], qs.character.name)))
-ck("71 the dissolve: about half a second of it, the whole swap under two, every frame of it drawn, a real mix of the two in the middle on one ground line and one centre so he never slides; nothing blended, nothing lost; snoozed, he stands up to change and lies back down",
+ck("71 the swap: his eyes light, the other rises behind him as light, he turns to light and lifts away, colour fills the other; under two seconds of it, every frame drawn, no colour that is not theirs or the accent's, one ground line and he never slides; nothing lost; snoozed, he stands up to change and lies back down",
    not bad,
    "%s; snoozed: he changed %s and ended %s" % ("; ".join(report) or "nothing ran",
                                                 snoozed_ok, slept[-1] if slept else "?")

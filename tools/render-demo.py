@@ -161,11 +161,11 @@ def acts(c, draw):
 
     def swap():
         # The transformation, driven by the signal the key sends. Both
-        # characters are drawn through the dissolve, so this is the only
+        # characters are drawn through the change, so this is the only
         # act whose canvas is not one character's.
         c.run(0.7, draw)
         pet.request_swap()
-        c.run(2.1, draw)                       # laptop, dissolve, laptop again
+        c.run(3.2, draw)                       # laptop, change, laptop again
         c.run(0.9, draw)
 
     def head_down():

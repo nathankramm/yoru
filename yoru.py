@@ -48,6 +48,7 @@ import base64
 import colorsys
 import datetime
 import json
+import math
 import os
 import random
 import re
@@ -683,39 +684,111 @@ def dane_pixels(frame, blink, pose="stand", ear=0, tail=0, gait=None, chew=0, do
 # The deer is The Dane's spirit animal, and the swap should say so: not one
 # sprite exchanged for another but one of them becoming the other.
 #
-# It is a dissolve. Every sprite pixel of a character has a fixed turn in
-# [0, 1), a hash of its own coordinates; over the transition a threshold sweeps
-# from 0 to 1, the one leaving keeps the pixels whose turn has not come, and the
-# one arriving shows the pixels whose turn has passed. Nothing is ever blended:
-# a pixel is drawn or it is not, which is the only way this stays pixel art.
-# They share the ground line and a centre, so nothing moves when it finishes.
+# So it is told as one, and it takes its time. His eyes light up. The other
+# rises behind him, made of light, over his shoulders, drawn outward from its
+# own eye. It sinks into him and he turns to light as well; what is left of him
+# lifts away in sparks. Then colour floods the other, again from the eye, and
+# what was a spirit is standing there. Both ways are the same story.
 #
-# The arriving character eases in and the leaving one does not. The Dane is the
-# heavier drawing, and on a straight ramp he is already a head and a desk while
-# the deer is still all there: something appearing behind him rather than him
-# changing. Smoothstep holds the arrival back through the first third and still
-# lands it in the last frame.
-MORPH_SECS = 0.45
-# Two salts, so the two do not take their turns in the same order. With one,
-# the same corners empty and fill together and the mix reads as a wipe.
-MORPH_SALT = (0x9E3779B9, 0x85EBCA6B)
+# Nothing is ever blended or see-through: every pixel is one of his, one of the
+# other's, or one of four shades of the theme's accent, which is what keeps it
+# pixel art. The light is shaded by the drawing it stands for, or it would be a
+# white blob with a stag's outline.
+#
+# It was a random dissolve until 1.3.1. That was made for drawings of two
+# hundred big pixels; with a thousand small ones the middle of it was static.
+MORPH_SECS = 1.7
+# When each part starts and ends, as shares of it. They overlap, and each one
+# lasts exactly as long as it has something left to draw: a part that ran out
+# early left him frozen for a tenth of a second, and it showed.
+SPIRIT_RISES = (0.06, 0.40)
+SPIRIT_SINKS = (0.33, 0.68)
+TURNS_TO_LIGHT = (0.38, 0.62)
+LIFTS_AWAY = (0.56, 0.84)
+BECOMES_REAL = (0.60, 1.00)
+SPIRIT_LOOM = 17              # sprite pixels it stands above him
 
 
-def morph_grain(x, y, salt):
-    """The turn this sprite pixel takes in the dissolve, in [0, 1). A hash
-    rather than a table: nothing to store, nothing to seed, and the same
-    scatter on every machine and every run."""
-    h = (x * 0x1F1F1F1F ^ y * 0x2545F491 ^ salt) & 0xFFFFFFFF
+def morph_grain(x, y, salt=0):
+    """A number in [0, 1) for a spot. A hash rather than a table: nothing to
+    store, nothing to seed, and the same edge on every run."""
+    h = (x * 0x1F1F1F1F ^ y * 0x2545F491 ^ (0x9E3779B9 + salt)) & 0xFFFFFFFF
     h = ((h ^ (h >> 13)) * 0x5BD1E995) & 0xFFFFFFFF
     return ((h ^ (h >> 15)) & 0xFFFF) / 65536.0
 
 
-def morph_keep(pts, p, leaving):
-    """The pixels of one character still drawn at progress `p`."""
-    if leaving:
-        return [q for q in pts if morph_grain(q[0], q[1], MORPH_SALT[0]) > p]
-    t = p * p * (3.0 - 2.0 * p)                      # smoothstep; see above
-    return [q for q in pts if morph_grain(q[0], q[1], MORPH_SALT[1]) <= t]
+def spirit_tones():
+    """The accent in four shades, from the edge of the background to white."""
+    accent, dark = PAL["e"], _lum(OUTLINE) < 0.5
+    return (_blend(accent, OUTLINE, 0.72), _blend(accent, OUTLINE, 0.48),
+            _blend(accent, OUTLINE, 0.18), _blend(accent, (1, 1, 1), 0.70 if dark else 0.35))
+
+
+def in_light(c, tones):
+    """The shade of light that stands for a colour: the darker the drawing,
+    the nearer to the background, so the lines in it can still be read."""
+    v = _lum(c) ** 0.6
+    return tones[0] if v < 0.22 else tones[1] if v < 0.42 else tones[2] if v < 0.66 else tones[3]
+
+
+def spirit_frame(him, his_eyes, other, other_eyes, p):
+    """The swap at progress `p`. `him` and `other` are {(x, up): colour} on one
+    grid, `up` counted from the ground, and the eyes are spots on it. Returns
+    {(x, up): (colour, True where the pixel is the other's)}."""
+    def part(span):
+        return max(0.0, min(1.0, (p - span[0]) / (span[1] - span[0])))
+
+    def ease(t):
+        return t * t * (3 - 2 * t)
+
+    def reach(eyes, x, up):
+        """How far a spot is from the eye, ragged in clumps."""
+        return (min(math.hypot(x - ex, (up - ey) * 0.9) for ex, ey in eyes)
+                + 7 * morph_grain((x + 256) // 2, up // 2))
+
+    tones = spirit_tones()
+    from_his = {at: reach(his_eyes, *at) for at in him}
+    from_its = {at: reach(other_eyes, *at) for at in other}
+    his_far, far = max(from_his.values()) + 3, max(from_its.values()) + 3
+    rises, sinks = part(SPIRIT_RISES), part(SPIRIT_SINKS)
+    spread, turned = rises * far, part(TURNS_TO_LIGHT) * his_far
+    real, lifted = part(BECOMES_REAL) * far, part(LIFTS_AWAY)
+    loom = int(round(SPIRIT_LOOM * (1 - ease(sinks)) - 6 * (1 - ease(rises))))
+    out = {}
+    for (x, up), c in other.items():
+        d = from_its[x, up]
+        if d <= real:
+            out[x, up + loom] = (c if d < real - 3 or real >= far else tones[3], True)
+        elif d <= spread:
+            edge = d > spread - 3 and rises < 1
+            out[x, up + loom] = (tones[3] if edge else in_light(c, tones), True)
+    sparks = {}
+    for (x, up), c in him.items():
+        d = from_his[x, up]
+        if d > turned or not turned:
+            out[x, up] = (c, False)                        # still himself, and in front
+        elif d > turned - 3:
+            out[x, up] = (tones[3], False)
+        elif (x, up) not in out:
+            when = morph_grain(x + 256, up, 7)
+            if when > lifted:
+                out[x, up] = (in_light(c, tones), False)
+            elif when < 0.22 and lifted:
+                age = p - LIFTS_AWAY[0] - when * (LIFTS_AWAY[1] - LIFTS_AWAY[0])
+                rise = age * 90
+                if rise < 27:
+                    at = (x + int(round(math.sin(when * 90 + rise / 4) * 1.5)), up + int(round(rise)))
+                    sparks[at] = (tones[3 if rise < 9 else 2 if rise < 18 else 1], False)
+    if p > 0.02:
+        for ex, ey in his_eyes:                            # lit from the first moment
+            for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+                q = (ex + dx, ey + dy)
+                own = (dx, dy) == (0, 0) or q in his_eyes
+                if q in him and from_his[q] > turned and (own or p > 0.07):
+                    out[q] = (tones[3 if own else 2], False)
+    for q, v in sparks.items():
+        out.setdefault(q, v)
+    return out
 
 
 class Idle:
@@ -749,12 +822,13 @@ class Character:
     has, how far one frame of its walk travels in sprite pixels, and its
     walking pace as a range in body heights a second; the small motions it has;
     its views and the path between them, for a character that does something
-    before he speaks; its idle actions; and how many frames it takes to lie
-    down, each held `settle_secs`."""
+    before he speaks; its idle actions; how many frames it takes to lie
+    down, each held `settle_secs`; and `face`, the frame its eyes are found in
+    for the swap."""
 
     def __init__(self, name, label, pixels, size, scale, gaits, walk_step, pace,
                  roams=True, mirrors=True, tics=(), views=(), turn=(), idles=(),
-                 settle=1, settle_secs=SETTLE_SECS):
+                 settle=1, settle_secs=SETTLE_SECS, face=None):
         self.name, self.label, self.pixels = name, label, pixels
         self.w, self.h, self.scale = size[0], size[1], scale
         self.roams, self.mirrors = roams, mirrors
@@ -762,6 +836,7 @@ class Character:
         self.tics, self.views, self.turn = tics, views, turn
         self.idles = idles
         self.settle, self.settle_secs = settle, settle_secs
+        self.face = face
         self._middle = None
 
     def own_view(self, want=None):
@@ -776,6 +851,12 @@ class Character:
             return want
         return self.turn[-2] if len(self.turn) >= 2 else self.views[0]
 
+    def eyes(self):
+        """Where the eyes are, in sprite pixels, for the swap to start from."""
+        if self.face:
+            return [(x, y) for x, y, c in unpack(self.name)[self.face] if c in ROLES]
+        return [(self.w // 2, self.h // 4)]
+
     def middle(self):
         """Where the drawing's weight sits across its canvas, in sprite
         pixels from the left edge -- the mean of every pixel it puts down
@@ -787,11 +868,12 @@ class Character:
 
         Measured once, from the standing frame, and kept: an idle action or
         a lowered head moves the weight a little and the anchor must not
-        move with it."""
+        move with it. To the whole pixel, so that a swap can draw the two
+        of them on one grid."""
         if self._middle is None:
             view = self.own_view(self.views[0] if self.views else None)
             pts = self.pixels(1, False, "stand", **({"view": view} if view else {}))
-            self._middle = sum(x for x, _, _ in pts) / float(len(pts)) + 0.5
+            self._middle = int(round(sum(x for x, _, _ in pts) / float(len(pts)) + 0.5))
         return self._middle
 
 
@@ -801,19 +883,19 @@ SPRITES = {
                       idles=(Idle(STAG_GRAZE, every=(25, 70), secs=(4, 11), beat=NIBBLE),
                              Idle(STAG_ROAR, every=(420, 1200), secs=ROAR_SECS,
                                   beat=PUFF_BEAT, when=rutting, bouts=ROARS)),
-                      settle=len(STAG_LIE)),
+                      settle=len(STAG_LIE), face="stand"),
     "dane": Character("dane", "The Dane", dane_pixels, SHEETS["dane"]["size"], 2, (),
                       WALK_STEP, (30 / 92, 42 / 92), roams=False, mirrors=False,
                       views=DANE_VIEWS, turn=DANE_TURN,
                       idles=(Idle(COFFEE_PATH, every=(150, 400), secs=(1.0, 1.6)),
                              Idle(BEARD_PATH, every=(700, 1600), secs=(1.4, 2.4),
                                   beat=STROKE_BEAT)),
-                      settle=len(DANE_SNOOZE)),
+                      settle=len(DANE_SNOOZE), face="speak"),
 }
 DEFAULT_SPRITE = "yoru"
 
 # The swap: SIGUSR2, the way hiding is SIGUSR1. The signal only asks; the
-# Pet does the change on its next step, through the dissolve, so it
+# Pet does the change on its next step, as a transformation, so it
 # can never land in the middle of a frame or skip the one frame the user
 # is watching for.
 _on_swap = []
@@ -1744,11 +1826,11 @@ class Pet:
 
         # Which character he is. The Pet is the same either way; the
         # drawing, the canvas and the gaits are read from this. A swap
-        # asked for by SIGUSR2 waits here until step() dissolves him.
+        # asked for by SIGUSR2 waits here until step() changes him.
         self.character = SPRITES[getattr(opts, "sprite", None) or DEFAULT_SPRITE]
         self.swap_to = None
-        # Mid-swap: the character he is turning into, and what the dissolve
-        # has left. Both of them are drawn while this is set (see the swap).
+        # Mid-swap: the character he is turning into, and how much of it
+        # is left. Both of them are drawn while this is set (see the swap).
         self.morph = None
         self.morph_for = 0.0
         # Which way he faces, for a character with views: side by default,
@@ -1871,14 +1953,14 @@ class Pet:
 
     def morph_shift(self):
         """How far the character arriving is drawn from the one leaving, so
-        the two of them share a centre through the dissolve and the arriving
+        the two of them share a centre through the swap and the arriving
         one is already standing where it will end up."""
         if self.morph is None:
             return 0.0
         return self.middle_of(self.character) - self.middle_of(self.morph)
 
     def morph_progress(self):
-        """0 at the first frame of the dissolve, 1 at the last."""
+        """0 at the first frame of the change, 1 at the last."""
         if self.morph is None:
             return 0.0
         return min(1.0, max(0.0, 1.0 - self.morph_for / MORPH_SECS))
@@ -1927,7 +2009,7 @@ class Pet:
 
     def request_swap(self, name=None):
         """Ask for the next character (or `name`). Taken in step(), through
-        the dissolve; asked twice before that, the second ask wins."""
+        the change; asked twice before that, the second ask wins."""
         order = list(SPRITES)
         if name is None:
             name = order[(order.index(self.character.name) + 1) % len(order)]
@@ -1938,9 +2020,9 @@ class Pet:
         debug("swap: %s -> %s, waiting for the settle", self.character.name, name)
 
     def swap(self, width, height, into=None):
-        """Become the character the dissolve has been drawing, keeping the
+        """Become the character the change has been drawing, keeping the
         spot, the facing and everything else. A second ask that arrived
-        during the dissolve is left standing, so it takes effect on the
+        during it is left standing, so it takes effect on the
         next step.
 
         "The spot" is where he looks like he is, not where his canvas
@@ -1953,7 +2035,7 @@ class Pet:
         self.character = into or SPRITES[self.swap_to]
         if self.swap_to == self.character.name:
             self.swap_to = None
-        # He arrives with the laptop still shut, where the dissolve left it,
+        # He arrives with the laptop still shut, where the change left it,
         # and opens it through the fold -- one frame at a time, the way he
         # closed it. Landing on turn[0] instead would snap it open.
         turn = self.character.turn
@@ -2279,7 +2361,7 @@ class Pet:
         want = "rest" if (sleepy and (not path or (self.view == want_view
                                                    and self.turn_for <= 0))) else "stand"
         if self.pose == "morph":
-            # The dissolve. Both of him are drawn from here; when it runs
+            # The change. Both of him are drawn from here; when it runs
             # out he is the other one, standing, with the laptop shut and
             # the fold still to open.
             self.morph_for -= dt
@@ -2312,17 +2394,17 @@ class Pet:
             self.pose, self.settle_to = "settle", "stand"
             self.settle_at = self.character.settle - 1
             self.settle_for = self.character.settle_secs
-        # And the dissolve starts once he is standing, done with whatever
+        # And the change starts once he is standing, done with whatever
         # he was doing, and -- if he has a laptop -- has shut it. Mid-walk,
         # mid-drag or mid-graze it simply waits; nothing about the swap is
         # lost by waiting, since the ask is held in swap_to.
         # swap_to is read again rather than trusting `swapping`: the block
-        # above may have just finished a dissolve and cleared it, and on
+        # above may have just finished a change and cleared it, and on
         # that frame he is standing and would otherwise start another.
         if (swapping and self.swap_to is not None and self.pose == "stand"
                 and (not path or (self.view == want_view and self.turn_for <= 0))):
             self.morph, self.morph_for, self.pose = SPRITES[self.swap_to], MORPH_SECS, "morph"
-            debug("swap: %s -> %s, dissolving for %.2fs",
+            debug("swap: %s -> %s, changing for %.2fs",
                   self.character.name, self.morph.name, MORPH_SECS)
         if self.pose == "stand":
             self.rouse = False
@@ -2609,7 +2691,7 @@ class Pet:
                 self.chew, self.settle_at if self.pose == "settle" else 0, self.doze,
                 self.head, self.text,
                 self.view if self.character.views else "-",
-                # The dissolve moves every frame, so the key does too and
+                # The change moves every frame, so the key does too and
                 # none of it is skipped. The name stays last and carries
                 # the morph with it: it changes exactly when the pair of
                 # footprints does, which is when the input region must.
@@ -3257,25 +3339,43 @@ def paint_sprite(cr, pet, ch, oy, pts, ox=0.0):
 
 
 def draw_sprite(cr, pet, oy):
-    """One character, or -- for the half second of a swap -- both of them,
-    each dissolving on its own grid (see the swap). The halo rings go down
-    for both before either one's pixels do, so a ring can never land on top
-    of a pixel of the other."""
+    """One character, or -- for as long as a swap lasts -- both of them (see
+    the swap)."""
     ch = pet.character
     if pet.morph is None:
         paint_sprite(cr, pet, ch, oy, sprite_pixels(pet, ch))
         return
-    p = pet.morph_progress()
-    into = pet.morph
-    # The two are anchored on the ground line and on their shared weight,
-    # so the one arriving is already standing where it will be left and
-    # neither of them moves at any point in the dissolve.
-    into_oy = oy + pet.h - into.h * pet.px_of(into)
-    into_ox = pet.morph_shift()
-    for c, o, dx, pts in ((ch, oy, 0.0, morph_keep(sprite_pixels(pet, ch), p, True)),
-                          (into, into_oy, into_ox,
-                           morph_keep(sprite_pixels(pet, into), p, False))):
-        paint_sprite(cr, pet, c, o, pts, dx)
+    px = pet.px
+    ground = oy + pet.h
+    pts = [(x, up, c) for (x, up), (c, _) in morph_points(pet).items()]
+
+    cr.set_source_rgba(*OUTLINE, 0.85)
+    for x, up, _ in pts:
+        cr.rectangle(pet.x + x * px - 1, ground - (up + 1) * px - 1, px + 2, px + 2)
+    cr.fill()
+    for x, up, c in pts:
+        cr.set_source_rgb(*c)
+        cr.rectangle(pet.x + x * px, ground - (up + 1) * px, px, px)
+        cr.fill()
+
+
+def morph_points(pet):
+    """This frame of the swap, on a grid that starts at his left edge and at
+    the ground. Both are drawn at his pixel size, which they share."""
+    def onto(ch, view, along):
+        flip = pet.dir < 0 and ch.mirrors
+        extra = {"view": view} if view else {}
+        body = ch.pixels(0, False, "stand", **extra)
+
+        def spot(x, y):
+            return ((ch.w - 1 - x) if flip else x) + along, ch.h - 1 - y
+        return {spot(x, y): c for x, y, c in body}, [spot(x, y) for x, y in ch.eyes()]
+
+    ch, into = pet.character, pet.morph
+    him, his_eyes = onto(ch, ch.views[-1] if ch.views else None, 0)
+    other, other_eyes = onto(into, into.own_view("closed") if into.views else None,
+                             int(round(pet.morph_shift() / pet.px)))
+    return spirit_frame(him, his_eyes, other, other_eyes, pet.morph_progress())
 
 
 def draw_bubble(cr, pet, oy, width):

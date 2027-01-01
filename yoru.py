@@ -60,7 +60,7 @@ import tempfile
 import time
 import zlib
 
-VERSION = "1.3.1"
+VERSION = "1.3.2"
 
 CONFIG = os.path.expanduser("~/.config/yoru")
 STATE = os.path.join(CONFIG, "state.json")

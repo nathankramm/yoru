@@ -2,7 +2,7 @@
 pkgname=yoru
 pkgver=1.2.1
 pkgrel=1
-pkgdesc="A pixel deer in the corner of your screen that teaches you Omarchy"
+pkgdesc="A pixel stag in the corner of your screen that teaches you Omarchy"
 arch=('any')
 url="https://github.com/nathankramm/yoru"
 license=('MIT')

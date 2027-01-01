@@ -1,5 +1,5 @@
 pkgbase = yoru
-	pkgdesc = A pixel deer in the corner of your screen that teaches you Omarchy
+	pkgdesc = A pixel stag in the corner of your screen that teaches you Omarchy
 	pkgver = 1.2.1
 	pkgrel = 1
 	url = https://github.com/nathankramm/yoru

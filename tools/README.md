@@ -87,56 +87,33 @@ the twenty minutes.
   release: this may quietly fix itself, and then the spaced form is the one
   the manual and the shipped agent skill already tell people to use.
 
-## render-poses.py
+## pack-sprites.py
 
-Draws every pose of a character to one PNG, with the outline halo and on
-the theme background exactly as `draw_sprite` puts them on screen — the
-deer standing, grazing, the trot and bound frames, the settle frame and
-resting, each with its blink, ear and tail; The Dane working, his coffee
-and his beard stroke frame by frame, the laptop folding down, speaking,
-settling and asleep.
+Cuts the PNGs in [`art/`](../art/README.md) into frames, applies the fixes
+written down in it, and packs the result into the `SHEETS` block of `yoru.py`,
+which stays one file. Nothing else writes that block.
 
-    python3 tools/render-poses.py                # built-in palette -> poses.png
-    python3 tools/render-poses.py --theme        # the live Omarchy theme
-    python3 tools/render-poses.py --theme catppuccin-latte   # a shipped one, by name
-    python3 tools/render-poses.py --zoom 16 out.png
-    python3 tools/render-poses.py --sprite dane              # at his own 2x
-    python3 tools/render-poses.py --sprite dane --cells coffee
+    python3 tools/pack-sprites.py            # after changing a PNG or a fix
+    python3 tools/pack-sprites.py --check    # is yoru.py up to date? audit.py runs this too
 
-`--cells` takes cell labels; a name that is exactly a label picks that one
-cell, anything else is a prefix, and they come out in the order you asked
-for. The two-row sheet in the README is that, twice, appended:
+Needs Pillow (`python-pillow`). `yoru.py` does not.
 
-    CELLS="working (eyes down),coffee: sip,beard: stroke,speaking (eyes up),settle (going down),head down"
-    python3 tools/render-poses.py --sprite dane --theme tokyo-night      --cells "$CELLS" /tmp/dark.png
-    python3 tools/render-poses.py --sprite dane --theme catppuccin-latte --cells "$CELLS" /tmp/light.png
-    magick /tmp/dark.png /tmp/light.png -append docs/dane-front-2x.png
+## render-sheets.py
 
-The audit proves a pose stays in bounds and that the render key moves when
-it should. Whether the pose reads as a deer at rest or a deer that fell over
-is the one thing it cannot check, and that has needed a look several times
-now. To compare candidates, replace the function under test on the loaded
-module (`m._folded_legs = candidate`) and add a cell per candidate; the
-resting pose was chosen that way over three rounds of sheets, and the
-coffee sip over two.
+Draws the README's two pictures, `yoru.png` and `yoru-themes.png`, through the
+real draw path. The audit proves a pose stays in bounds, on the ground and in
+one piece. Whether it reads as a deer lying down or a deer that fell over is
+the one thing it cannot check, so look.
 
-Judge at the scale the character ships at — `--zoom 4` for the deer, the
-default `2` for The Dane — and magnify the *rendered* file if you need a
-closer look. Rendering at `--zoom 16` instead is not the same picture: the
-halo is one screen pixel around each sprite pixel however big the sprite
-pixel is, so at 16 it all but disappears and at 2 it is half the width of
-everything it surrounds. That difference has been wrong about what reads
-more than once.
+    python3 tools/render-sheets.py
 
 ## render-demo.py
 
 Renders a scripted stretch of a character's life to a GIF and an MP4,
-through the real `Pet.step`, `draw_sprite` and `draw_bubble`. The deer's
-demo was a screen capture, which means waiting for him to do the thing and
-re-recording when he didn't; this drives the shipped code instead, so the
-file shows what the code does and the same command makes the same file
-twice.
+through the real `Pet.step`, `draw_sprite` and `draw_bubble`, so the file
+shows what the code does and the same command makes the same file twice.
 
+    python3 tools/render-demo.py --sprite yoru --theme tokyo-night docs/yoru-motion.gif
     python3 tools/render-demo.py --sprite dane --theme tokyo-night docs/dane-motion.gif
     python3 tools/render-demo.py --sprite dane --acts coffee --out /tmp/c.gif
     python3 tools/render-demo.py --sprite dane --acts head-down --no-mp4 --out /tmp/d.gif
@@ -144,8 +121,9 @@ twice.
 The script says only when to nudge him — coffee now, speak now, away now —
 and everything between those nudges is the Pet's own timing. `--acts` runs
 one named act on its own, which is how a transition gets judged as motion
-instead of as a sheet of stills: `working`, `coffee`, `beard`, `speaking`,
-`head-down`. Needs `ffmpeg`.
+instead of as a sheet of stills: `standing`, `walk`, `graze`, `trot`, `roar`
+and `lie` for the stag; `working`, `coffee`, `beard` and `head-down` for The
+Dane; `speaking` and `swap` for either. Needs `ffmpeg`.
 
 ## At the next release
 

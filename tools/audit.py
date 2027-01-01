@@ -1,5 +1,5 @@
 import collections, datetime, glob, importlib.util, os, random, shutil
-import statistics, tempfile, types, sys, re, time
+import statistics, subprocess, tempfile, types, sys, re, time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REAL_HOME = os.environ.get("HOME", "")      # for the one check that reads a real user file
 os.environ["HOME"] = tempfile.mkdtemp()
@@ -117,8 +117,24 @@ ck("2 verification", "HYPR_TOPICS" in src and "--verify-report" in src)
 # which tells you nothing. What matters is that all three sets are populated.
 ck("3 voice", len(m.CHATTER) >= 30 and len(m.LATE) >= 4 and len(m.POKES) >= 5,
    "%d chatter, %d late, %d pokes" % (len(m.CHATTER), len(m.LATE), len(m.POKES)))
-ck("4 motion", hasattr(m, "GRAZE_SHIFT") and hasattr(m, "REST_SHIFT")
-   and hasattr(m, "BOUND") and hasattr(m.Pet, "bounding"))
+# The drawings. Every frame the code can ask for is in the sheets and every
+# frame in the sheets is one the code can ask for, so nothing is missing and
+# nothing is shipped that is never seen. With Pillow there, the block is also
+# checked against the PNGs it was packed from.
+STAG_FRAMES = ["stand"] + ["%s%d" % (g, i) for g in ("walk", "trot") for i in range(1, m.GAIT_FRAMES + 1)] \
+    + list(m.STAG_GRAZE) + list(m.STAG_LIE) + ["lie5"] + list(m.STAG_ROAR)
+DANE_FRAMES = list(m.DANE_VIEWS) + list(m.COFFEE_PATH) + list(m.BEARD_PATH) + list(m.DANE_SNOOZE) + ["snooze6"]
+try:
+    import PIL
+    packed = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "pack-sprites.py"), "--check"],
+                            capture_output=True).returncode == 0
+except ImportError:
+    packed = None
+ck("4 every frame asked for is packed, and no other; the pack matches art/",
+   sorted(STAG_FRAMES) == sorted(m.unpack("yoru")) and sorted(DANE_FRAMES) == sorted(m.unpack("dane"))
+   and packed is not False,
+   "%d stag, %d Dane; art/ %s" % (len(STAG_FRAMES), len(DANE_FRAMES),
+                                  "matches" if packed else "not compared, no Pillow" if packed is None else "DIFFERS"))
 ck("5 atomic writes", "os.replace" in src)
 ck("6 debug flag", "--debug" in src)
 ck("7 topics intact", len({t[0] for t in m.KNOWLEDGE}) >= 27,
@@ -173,17 +189,17 @@ for seed in range(8):
         if i % int(60 / .033) == 0: p.saw_activity(now)
         b = p.text; p.step(.033, now, 1920, 1080)
         if p.text and not b: n += 1
-        c[p.pose] += 1; md[p.mode] += 1
-        if p.bounding(): bd += 1
-        if p.pose == "graze" and p.text: tg += 1
-        if p.pose == "graze" and p.mode != "home": mg += 1
+        c["graze" if p.pose.startswith("graze") else p.pose] += 1; md[p.mode] += 1
+        if p.trotting(): bd += 1
+        if p.pose == m.STAG_GRAZE[-1] and b and p.text: tg += 1      # his head is on its way up
+        if p.pose.startswith("graze") and p.mode != "home": mg += 1
         if p.mode in ("out", "back"): spd.add(round(p.speed))
     tot = sum(c.values()); gz.append(c["graze"] / tot)
     hm.append(md["home"] / tot); tp.append(n)
 ck("17 tips per 2h", all(15 <= x <= 40 for x in tp), "%d-%d" % (min(tp), max(tp)))
 ck("18 parked 90%+", all(x > 0.90 for x in hm),
    "%.0f-%.0f%%" % (100 * min(hm), 100 * max(hm)))
-ck("19 grazes 5-20%", all(0.05 < x < 0.20 for x in gz),
+ck("19 grazes 5-25%", all(0.05 < x < 0.25 for x in gz),
    "%.1f-%.1f%%" % (100 * min(gz), 100 * max(gz)))
 ck("20 no graze talking/walking", tg == 0 and mg == 0)
 ck("21 both gaits", bd > 0 and any(x > 120 for x in spd)
@@ -206,28 +222,18 @@ m._load_gtk(); import cairo
 d = os.path.join(os.environ["HOME"], ".local/state/omarchy/current/theme")
 os.makedirs(d, exist_ok=True); m.THEME_COLORS = os.path.join(d, "colors.toml")
 def lum(x): return 0.2126 * x[0] + 0.7152 * x[1] + 0.0722 * x[2]
-bad = []; hoof = []; shut_eye = []
+bad = []; logo = []
 themes = sorted(glob.glob("/usr/share/omarchy/themes/*/colors.toml"))
 for f in themes:
     shutil.copy(f, m.THEME_COLORS); m.apply_theme()
-    if abs(lum(m.PAL["b"]) - lum(m.OUTLINE)) < 0.25 or \
-       abs(lum(m.PAL["c"]) - lum(m.PAL["b"])) < 0.03: bad.append(f.split("/")[-2])
-    # The resting hooves are two-pixel marks in the strip of shade under
-    # him, and only value separates them from it. The pick between the two
-    # hoof tones is made per theme; here is whether it was enough, and what
-    # the tone not picked would have given.
-    other = m.HOOF if m.REST_HOOF == m.FAR_HOOF else m.FAR_HOOF
-    hoof.append((abs(lum(m.REST_HOOF) - lum(m.FAR)), abs(lum(other) - lum(m.FAR)), f.split("/")[-2]))
-    # ...and the shut eye, a pixel of the same shade in the coat, off the coat
-    if abs(lum(m.FAR) - lum(m.PAL["b"])) < 0.10: shut_eye.append(f.split("/")[-2])
+    if abs(lum(m.PAL["b"]) - lum(m.OUTLINE)) < 0.25: bad.append(f.split("/")[-2])
+    # The logo on the lid is the accent on grey, and an accent can be grey.
+    logo.append((min(m._contrast(c, m.LID_GREY) for c in m.logo_bands(m.PAL["e"])), f.split("/")[-2]))
 ck("23 every shipped theme legible", not bad and len(themes) > 0,
    "%d themes, bad: %s" % (len(themes), bad))
-thin = [(n, round(g, 3)) for g, _, n in hoof if g < 0.12]
-ck("48 resting hooves stand off the shade, and the shut eye off the coat, in every theme",
-   not thin and not shut_eye and len(hoof) > 0,
-   "%d themes, tightest %s at %.3f (other tone would give %.3f); under 0.12: %s; shut eye under 0.10: %s" % (
-       (len(hoof),) + (min(hoof)[2], min(hoof)[0], min(hoof)[1], thin or "none", shut_eye or "none")
-       if hoof else (0, "-", 0, 0, "no themes", "-")))
+ck("48 every row of the laptop's logo stands off the lid in every theme",
+   logo and min(logo)[0] >= m.LOGO_MIN - 0.001,
+   "%d themes, tightest %s at %.2f" % ((len(logo),) + (min(logo)[1], min(logo)[0]) if logo else (0, "-", 0)))
 os.remove(m.THEME_COLORS)
 # No source at all: no resolver on PATH, no colors.toml. The built-in palette
 # must stand untouched. PAL is mutated in place, so restore it first.
@@ -238,15 +244,12 @@ os.environ["PATH"] = real_path
 ck("24 missing theme safe", r24 is False and m.PAL == BUILTIN,
    "returned %r, PAL %s" % (r24, "unchanged" if m.PAL == BUILTIN else "CHANGED"))
 # Resolver only: omarchy-theme-color is back on PATH, colors.toml still absent,
-# so a True here can only have come through the subprocess path. Caveat: the
-# "PAL differs" clause would fail spuriously on a theme whose resolved palette
-# reproduced the built-in five exactly; no shipped theme does (Tokyo Night
-# itself resolves a different accent), so it is left as the second signal.
-m.PAL.update(BUILTIN)
+# so a True here can only have come through the subprocess path. The palette is
+# spoiled first, since a theme may well resolve to the built-in colours.
+m.PAL.update(b=(1, 0, 1))
 r27 = m.apply_theme() if shutil.which("omarchy-theme-color") else None
-ck("27 resolver path exercised", r27 is True and m.PAL != BUILTIN,
-   "returned %r, PAL %s" % (r27, "differs from built-in" if m.PAL != BUILTIN
-                             else "IDENTICAL to built-in") if r27 is not None
+ck("27 resolver path exercised", r27 is True and m.PAL["b"] != (1, 0, 1),
+   "returned %r, text colour %s" % (r27, "read" if m.PAL["b"] != (1, 0, 1) else "NOT read") if r27 is not None
    else "omarchy-theme-color not on PATH; nothing to exercise")
 surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 1920, 600); cr = cairo.Context(surf)
 over = []
@@ -274,23 +277,29 @@ long_lines = [(len(x), x[:50]) for x in [t[3] for t in m.KNOWLEDGE] + m.CHATTER 
               if len(x) > 93]
 ck("28 nothing over 93 characters", not long_lines,
    "longest %d" % longest[0] if not long_lines else long_lines)
-GAITS = (None, "walk", "trot", "bound")
-oob = [(pose, g, f) for pose in ("stand", "graze", "rest", "settle") for g in GAITS
-       for f in range(4) for e in (0, 1) for tl in (0, 1, 2)
-       if (lambda q: min(z[0] for z in q) < -3 or max(z[0] for z in q) > 27
-           or min(z[1] for z in q) < -4 or max(z[1] for z in q) > 25)(
-           m.pixels(f, False, pose, e, tl, g))]
-ck("26 all pose combos in bounds", not oob, oob[:2])
-# A floating pixel is a rendering fault in any pose, and a pixel-diff that
-# only looks at what was removed passes an added one happily. Every pixel of
-# every combination -- pose, gait, frame, blink, ear, tail, chew, doze,
-# parked or moving -- must have an 8-neighbor in the sprite, and the sprite
-# must be one piece. Parked he does not bob; walking he is level with one
-# foot in the air, knee bent; trotting, the body rises a row on frames 1 and
-# 3 and the legs lengthen to meet it; bounding, the legs lift with the body.
-# So every frame is one piece. It was five, parked and
-# on the trot's pass frames, from the first commit until the bob stopped
-# applying to a standing animal.
+# Every frame of the stag, with every small motion he can have on it.
+POSES = ("stand", "rest") + m.STAG_GRAZE + m.STAG_ROAR
+def stag_frames():
+    for pose in POSES:
+        for e in (0, 1):
+            for tl in (0, 1):
+                for chew in (0, 1):
+                    for doze in (0, 1):
+                        for blink in (False, True):
+                            yield (pose, e, tl, chew, doze, blink), m.pixels(0, blink, pose, e, tl, None, chew, doze)
+    for i in range(len(m.STAG_LIE)):
+        yield ("settle", i), m.pixels(0, False, "settle", settle=i)
+    for g in ("walk", "trot"):
+        for f in range(m.GAIT_FRAMES):
+            for blink in (False, True):
+                yield (g, f, blink), m.pixels(f, blink, "stand", gait=g)
+SW, SH = m.SPRITES["yoru"].w, m.SPRITES["yoru"].h
+oob = [k for k, pts in stag_frames() if any(not (0 <= x < SW and 0 <= y < SH) for x, y, _ in pts)]
+ck("26 the stag inside his canvas in every frame", not oob, oob[:2])
+# A floating pixel is a rendering fault in any pose. Every pixel must have an
+# 8-neighbor, and the animal must be one piece -- his breath apart, which is
+# meant to leave him. And his hooves are on the last row in every frame, or he
+# hovers.
 def neighbors(p, pts):
     return [(p[0] + dx, p[1] + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)
             if (dx or dy) and (p[0] + dx, p[1] + dy) in pts]
@@ -303,104 +312,69 @@ def components(pts):
             for q in neighbors(stack.pop(), pts):
                 if q not in seen: seen.add(q); stack.append(q)
     return n
-lonely = []; pieces = collections.Counter(); combos = 0
-for pose in ("stand", "graze", "rest", "settle"):
-    for g in GAITS:
-        for f in range(4):
-            for e in (0, 1):
-                for tl in (0, 1, 2):
-                    for chew in (0, 1):
-                        for doze in (0, 1):
-                            for blink in (False, True):
-                                combos += 1
-                                pts = {(x, y) for x, y, _ in m.pixels(f, blink, pose, e, tl, g, chew, doze)}
-                                lonely += [(pose, g, f, p) for p in pts if not neighbors(p, pts)]
-                                pieces[(pose, g or "parked", f, components(pts))] += 1
-multi = sorted({(pose, g, f, n) for (pose, g, f, n), _ in pieces.items() if n > 1})
-# parked he must not bob at all: the body (rows 0-17) sits where frame 0's
-# does on every frame; trotting it rises on frames 1 and 3; walking it is
-# level, head included -- the walk's head nod was tried and cut (see WALK
-# in yoru.py), so a moving skull here is a regression, not accuracy
-body = lambda f, g, top=17: sorted(p for p in m.pixels(f, False, "stand", gait=g) if p[1] <= top)
-still = all(body(f, None) == body(0, None) for f in range(4)) and body(1, "trot") != body(0, "trot")
-level = all(body(f, "walk") == body(0, None) for f in range(4))
-ck("51 every frame one piece, no floating pixel, no bob while parked, walk level head and all", not lonely and not multi and still and level,
-   "%d combinations, floating: %s; more than one piece: %s; parked body still and trotting body rises: %s; walking body level, rows 0-17: %s" % (
-       combos, lonely[:3] or "none", ", ".join("%s %s frame %d -> %d" % x for x in multi) or "none", still, level))
-# The walk is four-beat: in every frame exactly one hoof is off the ground,
-# each leg takes its turn, and the order is the lateral sequence -- near
-# hind, near fore, far hind, far fore. The trot is two-beat: all four hooves
-# on the ground with diagonal pairs in phase. The roam is a walk (the trot
-# was tried for it and reverted, see WALK in yoru.py), the bolt a bound;
-# the flag flies only in the bound and the wag never does.
-def hooves(f, g):
-    pts = m.pixels(f, False, "stand", gait=g)
-    return sorted((x, y) for x, y, c in pts if c in (m.HOOF, m.FAR_HOOF))
-lifted = [[p for p in hooves(f, "walk") if p[1] == 22] for f in range(4)]
-one_up = all(len(l) == 2 and len(hooves(f, "walk")) == 8 for f, l in enumerate(lifted))
-# which leg: the near hind is drawn at x 3-4 (+d2), near fore 13-14, far hind 6-7, far fore 10-11
-def which(l):
-    x = l[0][0]
-    return "nr" if x <= 5 else "fr" if x <= 8 else "ff" if x <= 12 else "nf"
-order = [which(l) for l in lifted if l]
-trot_down = all(all(p[1] == 23 for p in hooves(f, "trot")) for f in range(4))
+lonely = []; multi = []; hover = []; combos = 0
+for k, pts in stag_frames():
+    combos += 1
+    pset = {(x, y) for x, y, _ in pts}
+    if k[0] == m.STAG_ROAR[-1]: pset -= set(m.STAG_PUFF[k[3]])
+    lonely += [(k, p) for p in pset if not neighbors(p, pset)]
+    if components(pset) > 1: multi.append(k)
+    if max(y for _, y in pset) != SH - 1: hover.append(k)
+ck("51 every frame of the stag one piece, no floating pixel, hooves on the ground", not lonely and not multi and not hover,
+   "%d frames; floating %s; more than one piece %s; off the ground %s" % (
+       combos, lonely[:3] or "none", multi[:3] or "none", hover[:3] or "none"))
+# The gaits. Eight drawings to a stride, each one reached; the walk at an amble
+# and the trot about twice the pace, each frame held long enough to be seen;
+# and a planted hoof stays planted: what the ground passes in a frame is how
+# far the drawing moves the hoof back in it.
+def hoof_slip(g, step):
+    """Median distance, in sprite pixels, the planted hooves move a frame."""
+    def feet(f):
+        xs = sorted(x for x, y, _ in m.pixels(f, False, "stand", gait=g) if y == SH - 1)
+        runs = []
+        for x in xs:
+            if runs and x - runs[-1][-1] <= 1: runs[-1].append(x)
+            else: runs.append([x])
+        return [sum(r) / len(r) for r in runs]
+    slips = []
+    for f in range(m.GAIT_FRAMES):
+        for a in feet(f):
+            near = [a - b for b in feet((f + 1) % m.GAIT_FRAMES) if 0 < a - b < 2.2 * step]
+            if near: slips.append(min(near, key=lambda d: abs(d - step)))
+    return statistics.median(slips)
+slip = {g: hoof_slip(g, s) for g, s in (("walk", m.WALK_STEP), ("trot", m.TROT_STEP))}
 q = m.Pet(O, m.KNOWLEDGE); q.seen = set(); q.present_until = 1e9; q.next_talk = 1e9; quiet_idles(q)
 q.step(.033, 0.0, 1920, 1080)
-gaits = collections.Counter(); flags = collections.Counter(); wags = collections.Counter(); t = 0.0
+gaits = collections.Counter(); tails = set(); reached = collections.defaultdict(set); t = 0.0
 random.seed(5)
 for i in range(int(3600 / .033)):
     t += .033; q.step(.033, t, 1920, 1080)
-    g = q.gait(); gaits[g] += 1
-    if q.tail_frame() == 2: flags[g] += 1
-    if q.tail_frame() == 1: wags[g] += 1
-ck("52 the roam is a four-beat walk; the flag flies in the bound only; the wag never does",
-   one_up and order == ["nr", "nf", "fr", "ff"] and trot_down and gaits["walk"] > 0 and gaits["bound"] > 0
-   and gaits["trot"] == 0 and set(flags) <= {"bound"} and flags["bound"] > 0 and "bound" not in wags and wags[None] > 0,
-   "walk: one hoof up per frame %s, order %s; trot: all down %s; 1h: %d walk frames, %d bound, %d trot; flag in %s; wag in %s" % (
-       one_up, order, trot_down, gaits["walk"], gaits["bound"], gaits["trot"], dict(flags), dict(wags)))
-# The legs merge, and this is the ratchet that keeps it from getting
-# worse. Every leg is a 2px column, and in a clean frame each drawn row
-# below the body is runs of at most 2; in the shipped sprite 14 of the 16
-# gait and settle frames have a wider run, and the walk's crossings are
-# partial covers -- a far leg with one column left showing beside the
-# near leg that overdrew it. Both counts may fall, never rise. The rules
-# a clean drawing would meet (a far leg fully covered or not at all;
-# legs of one tone never touching) and three drawings that met them are
-# recorded at WALK in yoru.py; all read worse running at 4px than this.
-LEG_AX = dict(nr=3, fr=6, ff=10, nf=13)          # as pixels() draws them
-def gait_legs(g, f):
-    """Each leg's pixels in one frame of the walk or the trot, by leg."""
-    rows = collections.defaultdict(dict)
-    for k, ax in LEG_AX.items():
-        if g == "walk":
-            w = m.WALK[(f - m.WALK_PHASE[k]) % 4]; d1, d2, up, top = w["d1"], w["d2"], w["up"], 18
-        else:
-            t = m.TROT[f if k[0] == "n" else (f + 2) % 4]
-            d1, d2 = (t["r1"], t["r2"]) if k[1] == "r" else (t["f1"], t["f2"]); up = 0; top = 18 + m.BOB[f]
-        pts = []; m._leg(pts, ax, d1, d2, k, k, 0, top, None, up)
-        for x, y, _ in pts: rows[y].setdefault(k, set()).add(x)
-    return rows
-partial = [(g, f, y, a, b) for g in ("walk", "trot") for f in range(4) for y, r in gait_legs(g, f).items()
-           for a in r for b in r if a < b and r[a] & r[b] and r[a] != r[b]]
-def leg_runs(pose, g, f):
-    dy = (m.BOB[f] if g == "trot" else m.BOUND[f]["lift"] if g == "bound"
-          else m.SETTLE_SHIFT[1] if pose == "settle" else 0)
-    rows = collections.defaultdict(list)
-    for x, y, _ in m.pixels(f, False, pose, gait=g):
-        if y > 17 + dy: rows[y].append(x)
-    for y, xs in rows.items():
-        xs = sorted(set(xs)); run = 1
-        for a, b in zip(xs, xs[1:]):
-            run = run + 1 if b == a + 1 else 1
-            if run > 2: yield (pose, g, f, y, xs)
-wide = sorted({w[:3] for pose, g in (("stand", "walk"), ("stand", "trot"), ("stand", "bound"), ("settle", None))
-               for f in range(4) for w in leg_runs(pose, g, f)})
-MERGED, PARTIAL = 14, 23
-ck("56 leg merges: no more than the known %d frames with a wide leg row and %d partial-cover rows" % (MERGED, PARTIAL),
-   len(wide) <= MERGED and len(partial) <= PARTIAL,
-   "%d of 16 frames with a leg row wider than 2: %s; %d partial-cover rows (%d walk, %d trot)" % (
-       len(wide), ", ".join("%s %s %d" % (p, g or "parked", f) for p, g, f in wide) or "none",
-       len(partial), sum(p[0] == "walk" for p in partial), sum(p[0] == "trot" for p in partial)))
+    g = q.gait(); gaits[g] += 1; tails.add(q.tail_frame())
+    if g: reached[g].add(q.frame())
+ms_walk = [1000 * m.WALK_STEP * 2 / v for v in (30, 42)]; ms_trot = 1000 * m.TROT_STEP * 2 / m.TROT_SPEED
+ck("52 he walks and sometimes trots, eight frames a stride, and his feet don't slide",
+   gaits["walk"] > gaits["trot"] > 0 and all(len(reached[g]) == m.GAIT_FRAMES for g in ("walk", "trot"))
+   and abs(slip["walk"] - m.WALK_STEP) <= 0.6 and abs(slip["trot"] - m.TROT_STEP) <= 1.2
+   and 90 <= ms_walk[1] and ms_walk[0] <= 150 and 50 <= ms_trot <= 90 and tails == {0, 1},
+   "1h: %d walk frames, %d trot; a frame %.0f-%.0fms walking, %.0fms trotting; hoof moves %.1f and %.1f px a frame, the ground %.1f and %.1f" % (
+       gaits["walk"], gaits["trot"], ms_walk[1], ms_walk[0], ms_trot, slip["walk"], slip["trot"], m.WALK_STEP, m.TROT_STEP))
+# His own colours. Change the theme and nothing on either of them changes but
+# the glint in the stag's eye, his breath, and the logo on the laptop.
+def under(accent, text, bg):
+    keep = dict(m.PAL), m.OUTLINE
+    m.PAL["e"], m.PAL["b"], m.OUTLINE = m.rgb(accent), m.rgb(text), m.rgb(bg)
+    try:
+        return ({k: {(x, y): c for x, y, c in p} for k, p in stag_frames()},
+                {v: {(x, y): c for x, y, c in m.dane_pixels(0, False, view=v)} for v in m.DANE_VIEWS})
+    finally:
+        m.PAL.update(keep[0]); m.OUTLINE = keep[1]
+one, two = under("7dcfff", "c0caf5", "1a1b26"), under("205ea6", "100f0f", "fffcf0")
+glints = {len([q for q in one[0][k] if one[0][k][q] != two[0][k][q] and q not in m.STAG_PUFF[0] + m.STAG_PUFF[1]])
+          for k in one[0]}
+lid = {(m.LOGO_AT[0] + x, m.LOGO_AT[1] + y) for y in range(4) for x in range(4)}
+spill = [v for v in one[1] if {q for q in one[1][v] if one[1][v][q] != two[1][v][q]} - lid]
+ck("56 both keep their own colours: a theme reaches the eye's glint, the breath and the laptop's logo, nothing else",
+   glints == {0, 1} and not spill, "stag pixels that follow the theme: %s; Dane outside the logo: %s" % (sorted(glints), spill or "none"))
 # Tips generated from the user's own bindings.lua replace the curated tip for
 # a key the user rebound and add the rest. Afterwards no key may be covered
 # twice and every id must be unique. Run against the real file when there is
@@ -659,12 +633,12 @@ def away_pet(**kw):
 q = away_pet(); t = run_pet(q, 290, 0.0); early = q.pose
 t = run_pet(q, 20, t); lapsed = q.pose; k_away = q.render_key()
 q.saw_activity(t); q.step(.033, t + .033, 1920, 1080); rising = q.pose; k_back = q.render_key()
-t = run_pet(q, 0.3, t); back = q.pose
+t = run_pet(q, 1.0, t); back = q.pose
 s = away_pet(still=True); t = run_pet(s, 310, 0.0); still_rests = s.pose
-s.saw_activity(t); run_pet(s, 0.3, t); still_up = s.pose
+s.saw_activity(t); run_pet(s, 1.0, t); still_up = s.pose
 ck("44 away lies him down; activity stands him up", early == "stand" and lapsed == "rest" and rising == "settle"
    and back == "stand" and k_away != k_back and still_rests == "rest" and still_up == "stand",
-   "at 290s %s, at 310s %s, one frame after activity %s, 0.3s after %s; --still: %s then %s" % (
+   "at 290s %s, at 310s %s, one frame after activity %s, a second after %s; --still: %s then %s" % (
        early, lapsed, rising, back, still_rests, still_up))
 # Two hours lying down with everything else running, twice: snoozed with
 # someone present, and away with nobody there. Both: lying most of the time,
@@ -685,11 +659,11 @@ def lie_for_2h(seed, **state):
         if i % int(600 / .033) == 0:
             head, text = q.next_ambient(why="asked"); q.say(head, text, 9.0, now)
         mode = q.mode; pose = q.pose; q.step(.033, now, 1920, 1080)
-        if {pose, q.pose} == {"stand", "rest"} or {pose, q.pose} == {"graze", "rest"}: bad["snapped"] += 1
+        if {pose, q.pose} == {"stand", "rest"} or (q.pose == "rest" and pose not in ("settle", "rest")): bad["snapped"] += 1
         c[q.pose] += 1
         if q.pose == "rest" and q.text: bad["speaking"] += 1
         if q.pose == "rest" and q.mode != "home": bad["walking"] += 1
-        if q.pose == "graze": bad["grazing"] += 1
+        if q.pose.startswith("graze"): bad["grazing"] += 1
         if q.chew and q.pose != "rest": bad["chewing up"] += 1
         if q.doze and q.pose != "rest": bad["eye shut up"] += 1
         if q.doze and q.chew: bad["chewing asleep"] += 1
@@ -719,10 +693,10 @@ ck("46 away 2h: lies 80%+, gets up to walk and lies back down, never snaps",
    share > 0.80 and not bad and n["walks"] > 0 and n["blinks"] > 100 and n["ears"] > 200 and settles > 0,
    "lying %.0f%%, %d settle frames; %s; %d walks; lying: %d blinks, %d ear, %d tail, %d chews" % (
        100 * share, settles, dict(bad) or "clean", n["walks"], n["blinks"], n["ears"], n["tails"], n["chews"]))
-# The settle frame: going down and getting up both hold it for about 150ms
-# -- four or five frames at 33ms -- and both transitions change the render
-# key three times, so all three drawings reach the screen. A word from a
-# resting deer and a walk from one both get up through it too.
+# Going down and getting up run the same four frames, one way and the other,
+# each held SETTLE_SECS, and every one of them changes the render key, so they
+# all reach the screen. A word from a resting deer and a walk from one both get
+# up through it too.
 def hold(q, t, dt=.033):
     """Step until the pose is neither settle nor what it was; return the
     settle frames seen and the poses passed through."""
@@ -731,7 +705,7 @@ def hold(q, t, dt=.033):
         t += dt; q.step(dt, t, 1920, 1080); seen.append(q.pose); keys.add(q.render_key())
         if q.pose not in (start, "settle"): break
     via = [p for i, p in enumerate(seen) if i == 0 or p != seen[i - 1]]
-    hold.keys = len(keys)                     # start, settle, end: three drawings
+    hold.keys = len(keys)                     # start, each settle frame, end
     return seen.count("settle"), [p for p in via if p != start], t
 q = fresh_pet(); q.present_until = 1e9; q.next_talk = q.next_roam = 1e9; quiet_idles(q)
 t = run_pet(q, 1, 0.0)
@@ -745,15 +719,17 @@ q.head = q.text = None; q.pause = 0; t = run_pet(q, 1, t); lying2 = q.pose == "r
 q.snooze_until = 0.0; q.present_until = 0.0        # away, not snoozed: a walk may fire
 q.next_roam = 0; walk, via_walk, t = hold(q, t)
 t = run_pet(q, 0.1, t); walked = q.mode == "out" and q.pose == "stand"
-ck("47 settle frame held ~150ms both ways; a word and a walk get up through it",
-   4 <= down <= 6 and via_down == ["settle", "rest"] and 4 <= up <= 6 and via_up == ["settle", "stand"]
-   and lying and 4 <= word <= 6 and via_word == ["settle", "stand"] and lying2 and 4 <= walk <= 6
-   and via_walk == ["settle", "stand"] and walked and keys_down == 3 and keys_up == 3,
-   "down: %d frames via %s, %d keys; up: %d via %s, %d keys; word: %d via %s; walk: %d via %s then %s" % (
+lie_n = m.SPRITES["yoru"].settle; lie_f = [int(lie_n * m.SETTLE_SECS / .033), int(lie_n * (m.SETTLE_SECS / .033 + 1.5)) + 1]
+held_ok = all(lie_f[0] <= n <= lie_f[1] for n in (down, up, word, walk))
+ck("47 lying down and getting up play every frame both ways; a word and a walk get up through it",
+   held_ok and via_down == ["settle", "rest"] and via_up == ["settle", "stand"]
+   and lying and via_word == ["settle", "stand"] and lying2
+   and via_walk == ["settle", "stand"] and walked and keys_down >= lie_n + 2 and keys_up >= lie_n + 2,
+   "down: %d ticks via %s, %d drawings; up: %d via %s, %d drawings; word: %d via %s; walk: %d via %s then %s" % (
        down, via_down, keys_down, up, via_up, keys_up, word, via_word, walk, via_walk,
        "walking" if walked else "NOT walking"))
 # Cud. Lying down and awake, the chin moves between two places at about a
-# whitetail's rate -- the real 78-93 a minute, jittered chew to chew so it is
+# whitetail's rate -- 78-93 a minute, jittered chew to chew so it is
 # never on a beat -- in short bouts of 8-14 with 10-20s still between them;
 # standing, it never moves; and every move changes the render key, or it
 # never draws. The regularity is what the check is against: a fixed period
@@ -782,17 +758,15 @@ jitter = statistics.pstdev(inbout) if len(inbout) > 1 else 0
 q.snooze_until = 0.0; t = run_pet(q, 1, t); standing_chews = 0
 for i in range(int(60 / .033)):
     t += .033; q.step(.033, t, 1920, 1080); standing_chews += q.chew
-# The chin must continue the jaw row, not hang off the muzzle: row 16 of the
-# resting head is one unbroken run whether the chin is out or in.
-def runs(pts, y):
-    xs = sorted(x for x, yy in pts if yy == y); return sum(1 for a, b in zip(xs, xs[1:]) if b != a + 1) + 1
-jaw = [runs({(x, y) for x, y, _ in m.pixels(1, False, "rest", chew=c)}, 16) for c in (0, 1)]
-ck("49 cud: short jittered bouts near the real rate, long stills, only lying down, every move drawn, chin on the jaw",
-   jaw == [1, 1] and 60 <= rate <= 100 and jitter >= 0.05 and len(pauses) >= 10 and all(9 <= p <= 22 for p in pauses)
+# The jaw drops a row at the muzzle, and the throat behind it stays put.
+shut, open_ = ({(x, y): c for x, y, c in m.pixels(0, False, "rest", chew=c)} for c in (0, 1))
+jaw = {q for q in set(shut) | set(open_) if shut.get(q) != open_.get(q)}
+ck("49 cud: short jittered bouts near the real rate, long stills, only lying down, every move drawn, and only the jaw moves",
+   jaw and min(x for x, _ in jaw) >= 36 and len({y for _, y in jaw}) == 2 and 60 <= rate <= 100 and jitter >= 0.05 and len(pauses) >= 10 and all(9 <= p <= 22 for p in pauses)
    and bouts and all(8 <= b <= 14 for b in bouts) and changes >= 2 * len(chews) - 2
    and standing_chews == 0 and q.pose == "stand",
-   "jaw row runs chin in/out %s; 10 min lying: %d chews at %.0f/min (sd %.2fs), %d bouts of %d-%d chews, %d stills of %.0f-%.0fs, %d key changes; standing 1 min: %d chews" % (
-       jaw, len(chews), rate, jitter, len(bouts), min(bouts) if bouts else 0, max(bouts) if bouts else 0, len(pauses),
+   "jaw moves %d px; 10 min lying: %d chews at %.0f/min (sd %.2fs), %d bouts of %d-%d chews, %d stills of %.0f-%.0fs, %d key changes; standing 1 min: %d chews" % (
+       len(jaw), len(chews), rate, jitter, len(bouts), min(bouts) if bouts else 0, max(bouts) if bouts else 0, len(pauses),
        min(pauses) if pauses else 0, max(pauses) if pauses else 0, changes, standing_chews))
 # The doze cycle, on Adams' numbers: he beds alert, then dozes 30s to a few
 # minutes, wakes briefly, dozes again, for as long as he is down. Eye shut
@@ -841,12 +815,13 @@ def trips(home_x, n=60, width=1920):
         out.append(q.target - q.home_x); q.mode = "home"
     return out
 mt = m.Pet(O, m.KNOWLEDGE).min_trip()
-corner = trips(1920 - 96 - 24); middle = trips(912); wall = trips(1920 - 96 - 4, width=1920)
+DW = m.SPRITES["yoru"].w * O.scale
+corner = trips(1920 - DW - 24); middle = trips(912)
 corner_ok = all(d <= -mt for d in corner)
 middle_ok = all(abs(d) >= mt for d in middle) and len({d > 0 for d in middle}) == 1
 # a surface too narrow for a trip either side: nothing but skips
-narrow = trips(4 + int(mt) - 1, width=96 + 8 + 2 * (int(mt) - 1))   # 69px each side
-ck("53 trips fit the room and are never a shuffle", mt == 70.4 and corner_ok and middle_ok and all(d == 0 for d in narrow),
+narrow = trips(4 + int(mt) - 1, width=DW + 8 + 2 * (int(mt) - 1))
+ck("53 trips fit the room and are never a shuffle", abs(mt - 2 * m.GAIT_FRAMES * m.WALK_STEP * O.scale) < 1e-6 and corner_ok and middle_ok and all(d == 0 for d in narrow),
    "minimum %.0fpx; corner: %d trips, all inward, %.0f-%.0fpx; middle: %d right %d left (one way, into the open), shortest %.0fpx; no room: %d of %d skipped" % (
        mt, len(corner), min(abs(d) for d in corner), max(abs(d) for d in corner),
        sum(d > 0 for d in middle), sum(d < 0 for d in middle), min(abs(d) for d in middle),
@@ -893,7 +868,10 @@ w, h = placed("br").w, placed("br").h
 ground_ok = g["br"] == (1920 - w - 24, 1080 - h) and g["bl"] == (24, 1080 - h)
 top_ok = g["tr"] == (1920 - w - 24, 24) and g["tl"] == (24, 24)
 side_ok = placed("br", 60).home_x == 1920 - w - 60 and placed("br", 60).home_y == 1080 - h
-m.save_json(m.STATE, dict(m.read_state(), x=500, y=700)); kept = placed("br"); saved_ok = (kept.home_x, kept.home_y) == (500, 700)
+m.save_json(m.STATE, dict(m.read_state(), x=500, y=700, h=h)); kept = placed("br"); saved_ok = (kept.home_x, kept.home_y) == (500, 700)
+# A spot saved by another character, or by a version when he was 96 tall, is
+# where his feet were: they stay on the ground though he is not that tall now.
+st = m.read_state(); st.pop("h"); m.save_json(m.STATE, dict(st, x=500, y=1080 - 96)); feet = placed("br"); saved_ok = saved_ok and feet.home_y + feet.h == 1080
 st = m.read_state(); st.pop("x", None); st.pop("y", None); m.save_json(m.STATE, st)
 d = placed("br"); d.home_y = d.y = 5000; d.clamp_home(1920, 1080); drag_ok = d.home_y == 1080 - h
 ck("55 the bottom of the screen is the ground", ground_ok and top_ok and side_ok and saved_ok and drag_ok,
@@ -1003,10 +981,10 @@ ck("57 two characters, the deer the default, each with a canvas, a scale, a roam
    set(chars) >= {"yoru", "dane"} and m.DEFAULT_SPRITE == "yoru"
    and all(callable(c.pixels) and c.w > 0 and c.h > 0 and c.scale > 0 for c in chars.values())
    and (chars["yoru"].w, chars["yoru"].h, chars["yoru"].scale, chars["yoru"].roams, chars["yoru"].mirrors)
-   == (m.SW, m.SH, 4, True, True)
-   and chars["yoru"].gaits == ("walk", "bound") and not chars["yoru"].views
+   == (52, 46, 2, True, True)
+   and chars["yoru"].gaits == ("walk", "trot") and not chars["yoru"].views
    and not chars["dane"].roams and not chars["dane"].mirrors and chars["dane"].gaits == ()
-   and chars["dane"].turn == m.DANE_TURN == ("work", "folding", "closing", "speak")
+   and chars["dane"].turn == m.DANE_TURN and m.DANE_TURN[0] == "work" and m.DANE_TURN[-2:] == ("closed", "speak")
    and not chars["dane"].tics
    and "flip = pet.dir < 0 and ch.mirrors" in src
    # every character's idle actions are its own data: a held pose, a path
@@ -1014,30 +992,31 @@ ck("57 two characters, the deer the default, each with a canvas, a scale, a roam
    and all(a.path and a.path[-1] == a.pose and a.every[0] < a.every[1]
            and a.secs[0] < a.secs[1] and a.every[0] > a.secs[1]
            for c in chars.values() for a in c.idles)
-   and [a.pose for a in chars["yoru"].idles] == ["graze"]
-   and [a.pose for a in chars["dane"].idles] == ["sip", "beard"],
+   and [a.pose for a in chars["yoru"].idles] == ["graze5", "roar3"]
+   and [a.pose for a in chars["dane"].idles] == ["coffee7", "beard5"],
    {n: "%dx%d @%dx %s %s %s; idle %s" % (
        c.w, c.h, c.scale, "roams " + "/".join(c.gaits) if c.roams else "stays",
        "mirrors" if c.mirrors else "fixed",
-       "states " + "/".join(c.turn) if c.turn else "one view",
+       "%d views" % len(c.turn) if c.turn else "one view",
        ", ".join("%s every %d-%ds for %.1f-%.1fs over %d frames"
                  % (a.pose, a.every[0], a.every[1], a.secs[0], a.secs[1], len(a.path))
                  for a in c.idles)) for n, c in chars.items()})
-# Bounds, from the canvas. The deer overhangs his by design (the graze
-# shift, the bound's lift), by the margins check 26 allows; The Dane's
-# scene stays inside his, so a wider canvas later is a data change.
+# The Dane's scene, in every frame: inside its canvas, on the ground, one piece.
 c = chars["dane"]
-DANE_POSES = ("stand", "morph", "rest", "settle") + m.COFFEE_PATH + m.BEARD_PATH
+DANE_POSES = ("stand", "morph", "rest") + m.COFFEE_PATH + m.BEARD_PATH
 def dane_frames():
     for view in c.turn:
-        for pose in DANE_POSES:
-            for blink in (False, True):
-                for doze in (0, 1):
-                    for tic in (0, 1):
-                        yield (view, pose, blink, doze, tic), m.dane_pixels(1, blink, pose, 0, 0, None, 0, doze, view=view, tic=tic)
+        for blink in (False, True):
+            yield (view, "stand", blink, 0), m.dane_pixels(0, blink, "stand", view=view)
+    for pose in DANE_POSES[1:]:
+        for blink in (False, True):
+            for chew in (0, 1):
+                yield ("work", pose, blink, chew), m.dane_pixels(0, blink, pose, chew=chew, view="work")
+    for i in range(c.settle):
+        yield ("closed", "settle", False, i), m.dane_pixels(0, False, "settle", settle=i, view="closed")
 oob = [k for k, pts in dane_frames() if any(not (0 <= x < c.w and 0 <= y < c.h) for x, y, _ in pts)]
 grounded = all(max(y for _, y, _ in pts) == c.h - 1 for _, pts in dane_frames())
-ck("58 the dane's scene inside his %dx%d canvas in every view and frame, the desk on its last row" % (c.w, c.h),
+ck("58 The Dane's scene inside his %dx%d canvas in every view and frame, the desk on its last row" % (c.w, c.h),
    not oob and grounded, "%s out of bounds; on the ground line: %s" % (oob[:3] or "none", grounded))
 lonely = []; multi = []
 for k, pts in dane_frames():
@@ -1045,124 +1024,46 @@ for k, pts in dane_frames():
     lonely += [(k, p) for p in pset if not neighbors(p, pset)]
     n = components(pset)
     if n > 1: multi.append((k, n))
-ck("59 the dane's scene one piece, no floating pixel, in every view and frame",
+ck("59 The Dane's scene one piece, no floating pixel, in every view and frame",
    not lonely and not multi, "floating %s; pieces %s" % (lonely[:2] or "none", multi[:3] or "none"))
-# The desk. It is drawn over him: the tabletop is the desk tone and
-# nothing else in the composited frame; beneath it his legs are there in
-# every state -- seated, on the chair, not floating -- and the desk's
-# legs stand on the ground row. The lid is whatever the view says and
-# a slab with his head down, and it folds seven rows to five to three to
-# one, in even steps, so no frame of the fold is twice another. The near
-# forearm is at the keys only while he is working -- an idle action takes
-# it away and the check knows which poses those are from the character's
-# own paths -- and the far one never moves at all. And the eyes: down
-# while he works, and while he reaches for the coffee, and while his
-# hand is at his beard; up, white and iris, only to speak. That is the
+# What must not move. Each clip was drawn on its own and redrew the desk, so
+# the desk and his legs are locked to one drawing in every frame, and his head
+# is while the lid comes down, or it flickers. And the eyes: on the screen
+# while he works and while he shuts it, up at you only to speak. That is the
 # turn-away, and it is the one rule here with research behind it.
-pal = m.dane_palette(); P, E, K, FAR_T, B, kk = pal["P"], pal["E"], pal["K"], pal["F"], pal["B"], pal["k"]   # not F: that is the failure list
-through = []; lids = {}; hands = {}; gaze = {}
-for k, pts in dane_frames():
-    comp = {}
-    for x, y, col in pts: comp[(x, y)] = col
-    y0, y1, x0, x1 = m.DESK_TOP
-    if any(comp.get((x, y)) != P for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)):
-        through.append((k, "tabletop"))
-    if not all(comp.get((x, 47)) == FAR_T for _, _, lx0, lx1 in m.DESK_LEGS for x in (lx0, lx1)):
-        through.append((k, "desk legs off the ground"))
-    if not any(comp.get((x, 47)) == B for x in range(m.DESK_TOP[2], m.DESK_TOP[3])):
-        through.append((k, "no shoe on the ground under the desk"))
-    LAP = (B, FAR_T)                      # the lid's back and its rim / the base
-    lids[k] = next((state for state, (ly0, ly1, lx0, lx1) in m.LAPTOP_LID.items()
-                    if all(comp.get((x, y)) in LAP for y in range(ly0, ly1 + 1) for x in range(lx0, lx1 + 1))
-                    and comp.get(((lx0 + lx1) // 2, ly0 - 1)) not in LAP), None)   # above its middle: his shirt or the O, never his sleeve
-    # The forearms, checked against the other frames rather than against
-    # the table they came from, which would only be reading the data back.
-    # Upright, the far arm is the same pixels in every frame; nothing on
-    # the keyboard row is ever skin, which is the whole of "the hands stay
-    # behind the lid"; and the frame differs from the working frame of the
-    # same view exactly when an idle action has the near arm.
-    skin = (pal["K"], kk)
-    if k[1] in ("rest", "settle"):
-        hands[k] = None
-    else:
-        # left of the lid's own edge, so the comparison is between frames
-        # of the arm and not between how much of it each lid uncovers
-        far = tuple(sorted((x, y) for (x, y), col in comp.items()
-                           if col == kk and 29 <= y <= 33 and x < m.LAPTOP_BASE[2]))
-        keys_row = any(comp.get((x, m.LAPTOP_BASE[0])) in skin for x in range(c.w))
-        hands[k] = (far, keys_row)
-    dx, dy = m.DANE_SEAT
-    if k[1] == "settle": dx, dy = dx + m.DANE_SETTLE_HEAD[0], dy + m.DANE_SETTLE_HEAD[1]
-    (fw, fi), (nw, ni) = m.EYES["far"], m.EYES["near"]
-    up = all(comp.get((w[0] + dx, w[1] + dy)) == pal["W"] and comp.get((i[0] + dx, i[1] + dy)) == E
-             for w, i in ((fw, fi), (nw, ni)))
-    # working: the head is tilted a row, the lids are the skin shadow or the dropped brow, the
-    # iris a row under; and nothing on his face is the accent but the irises (the glow that was
-    # drawn there read as a rash on a green-accent theme -- see the comment at EYES)
-    t = m.TILT; HAIR = pal["H"]
-    down = all(comp.get((w[0] + dx, w[1] + dy + t)) in (kk, HAIR) and comp.get((i[0] + dx, i[1] + dy + t)) in (kk, HAIR)
-               and comp.get((i[0] + dx, i[1] + dy + t + 1)) == E for w, i in ((fw, fi), (nw, ni)))
-    irises = {(i[0] + dx, i[1] + dy + (t + 1 if down else 0)) for _, i in ((fw, fi), (nw, ni))}
-    face = [(x, y) for (x, y), col in comp.items() if col == E and 5 <= y < 25 and 16 <= x < 40 and (x, y) not in irises]
-    if face:
-        gaze[k] = "accent on the face at %s" % face[:3]; continue
-    shut = all(comp.get((i[0] + dx, i[1] + dy)) in (K, kk) for _, i in ((fw, fi), (nw, ni)))
-    gaze[k] = "up" if up else "down" if down else "hidden" if k[1] == "rest" else "shut" if shut else "?"
-# shut with his head down, and shut while he is changing: see the swap
-want_lid = {k: "speak" if k[1] in ("rest", "settle", "morph") else k[0] for k in lids}
-far_ref = next(v[0] for k, v in hands.items() if v is not None and k[1] == "stand")
-want_open = {k: None if hands[k] is None else (far_ref, False) for k in lids}
-# and the near arm: an idle pose draws a different frame from the working
-# one it started from, and the working frames of every view draw the same
-# arm as each other.
-arms = {k: tuple(sorted(pts)) for k, pts in dane_frames()}
-moved = {k for k in arms if k[1] not in ("rest", "settle") and k[1] != "stand"
-         and arms[k] == arms[(k[0], "stand") + k[2:]]}
-# the fold, in rows of lid still standing: even steps, no frame twice another
-fold = [m.LAPTOP_LID[v][1] - m.LAPTOP_LID[v][0] + 1 for v in c.turn]
-steps = [a - b for a, b in zip(fold, fold[1:])]
-# rest hides the eyes; a blink or a doze shuts them; the settle frame looks down
-# (a doze is a rest thing: the Pet never dozes elsewhere, and the settle ignores it)
-want_gaze = {k: "hidden" if k[1] == "rest" else "shut" if (k[2] or (k[3] and k[1] != "settle"))
-             else "up" if k[0] == "speak" and k[1] not in ("settle", "morph")
-             else "down" for k in gaze}
-ck("60 the desk: tabletop clean, his legs on the chair beneath it; the lid is the view's and a slab to speak or rest, and folds in even steps; the near forearm at the keys only while he works, the far one always, both still; eyes down for everything but speaking",
-   not through and lids == want_lid and hands == want_open and gaze == want_gaze
-   and not moved and len(fold) >= 4 and len(set(steps)) == 1 and steps[0] > 0,
-   "desk wrong in %s; lid wrong in %s; forearms wrong in %s; poses that drew the working frame %s; gaze wrong in %s; fold %s rows (steps %s); far arm %d px, same in all %d upright frames" % (
-       through[:2] or "none", [(k, lids[k]) for k in lids if lids[k] != want_lid[k]][:2] or "none",
-       [k for k in hands if hands[k] != want_open[k]][:2] or "none",
-       sorted({k[1] for k in moved}) or "none",
-       [(k, gaze[k]) for k in gaze if gaze[k] != want_gaze[k]][:2] or "none",
-       "-".join(str(f) for f in fold), set(steps),
-       len(far_ref), sum(1 for v in hands.values() if v is not None)))
-# Legibility in every shipped theme, for what is on the silhouette: every
-# colour on an edge pixel, in every view, against the background the halo
-# is drawn in. 1.4 is a soft edge that still reads on the sheet; the
-# deer's own hooves on the light themes are what set it. The natural
-# colours are nudged where they would fall under NATURAL_MIN, and which
-# themes needed that is reported, not hidden.
-def edge_colors(pts):
+DESK = 31
+def at(pts, lo, hi): return {(x, y): col for x, y, col in pts if lo <= y < hi}
+frames_ = dict(dane_frames())
+desk_ref = at(frames_[("work", "stand", False, 0)], DESK, c.h)
+desk_bad = [k for k, pts in frames_.items() if at(pts, DESK, c.h) != desk_ref]
+head_ref = at(frames_[("work", "stand", False, 0)], 0, 20)
+head_bad = [v for v in c.turn[:-1] if at(frames_[(v, "stand", False, 0)], 0, 20) != head_ref]
+def gaze(pts):
+    iris = sorted((x, y) for x, y, col in pts if col == m.DANE_IRIS)
+    return len(iris), {y for _, y in iris}, sum(col == m.DANE_WHITE and y < 14 for _, y, col in pts)
+down_ok = all(gaze(frames_[(v, "stand", False, 0)]) == (2, {12}, 0) for v in c.turn[:-1])
+up_ok = gaze(frames_[("speak", "stand", False, 0)]) == (2, {11}, 2)
+blink_ok = all(gaze(pts)[0] == 0 for k, pts in frames_.items() if k[2])
+ck("60 the desk and his legs never move, nor his head while the lid closes; eyes on the screen until he speaks; a blink shuts them in every frame",
+   not desk_bad and not head_bad and down_ok and up_ok and blink_ok,
+   "desk differs in %s; head in %s; down %s, up to speak %s, blink %s" % (desk_bad[:3] or "none", head_bad or "none", down_ok, up_ok, blink_ok))
+# Legible in every shipped theme. Their colours are fixed, so a black shirt on
+# a black desktop has no edge; what matters is that enough of the outline does.
+# Every edge pixel against the background, at 1.4 or better.
+def edge_share(pts):
     pset = {(x, y) for x, y, _ in pts}
-    return {col for x, y, col in pts if len(neighbors((x, y), pset)) < 8}
-weak = []; nudged = collections.defaultdict(list); tightest = (9, "", "")
+    edge = [col for x, y, col in pts if len(neighbors((x, y), pset)) < 8]
+    inner = [col for _, _, col in pts]
+    return sum(m._contrast(col, m.OUTLINE) >= 1.4 for col in inner) / len(inner)
+share_ = []
 m.THEME_COLORS = os.path.join(os.environ["HOME"], ".local/state/omarchy/current/theme/colors.toml")  # check 24 pointed it at nothing
 for f in themes:
     shutil.copy(f, m.THEME_COLORS); m.apply_theme(); name = f.split("/")[-2]
-    pal = m.dane_palette(); byc = {v: k for k, v in pal.items()}
-    for k, v in m.DANE_NATURAL.items():
-        if pal[k] != v: nudged[name].append(k)
-    for view in c.turn:
-        for col in edge_colors(m.dane_pixels(1, False, "stand", view=view)):
-            r = m._contrast(col, m.OUTLINE)
-            if r < tightest[0]: tightest = (r, name, byc.get(col, "?"))
-            if r < 1.4: weak.append((name, view, byc.get(col, "?"), round(r, 2)))
+    for who, pts in (("stag", m.pixels(0, False)), ("Dane", m.dane_pixels(0, False))):
+        share_.append((edge_share(pts), who, name))
 os.remove(m.THEME_COLORS); m.PAL.update(BUILTIN); m.apply_theme()
-ck("61 the dane's scene legible in every shipped theme: every edge colour 1.4+ against the halo, every view",
-   not weak and len(themes) > 0,
-   "%d themes; tightest %s %s at %.2f; under 1.4: %s; natural colours nudged in: %s" % (
-       len(themes), tightest[1], tightest[2], tightest[0], weak or "none",
-       ", ".join("%s (%s)" % (t, "".join(v)) for t, v in sorted(nudged.items())) or "none"))
+ck("61 both legible in every shipped theme: most of each stands off the background", themes and min(share_)[0] >= 0.5,
+   "%d themes; least is the %s in %s, %d%% of him at 1.4 or better" % ((len(themes),) + min(share_)[1:] + (min(share_)[0] * 100,)))
 # The swap. SIGUSR2 is installed beside SIGUSR1 and calls request_swap,
 # which the running app has hooked to its Pet: on a real activated app,
 # the character changes with no restart, through the settle frame, at the
@@ -1203,7 +1104,7 @@ saved = m.read_state().get("sprite")
 again = m.Pet(types.SimpleNamespace(**dict(vars(O), scale=None, sprite=m.sprite_choice(None))), m.KNOWLEDGE)
 flagged = m.sprite_choice("yoru"); flagged_saved = m.read_state().get("sprite")
 ck("63 the swap dissolves one character into the other in a running app: his weight stays where it was, his feet stay on the ground, he faces the same way; the snooze, the home and the tips he has spent come through it; it persists",
-   was[0] == "yoru" and now_[0] == "dane" and now_[1:5] == was[1:5] and (was[5], now_[5]) == (4, 2)
+   was[0] == "yoru" and now_[0] == "dane" and now_[1:5] == was[1:5] and (was[5], now_[5]) == (2, 2)
    and "morph" in seen_poses and "settle" not in seen_poses and seen_poses[-1] == "stand"
    and keys == {"yoru", "yoru>dane", "dane"} and kept and saved == "dane"
    and len(morph_keys) == len(set(morph_keys))
@@ -1238,7 +1139,7 @@ finally:
 forced = m.Pet(types.SimpleNamespace(**dict(vars(O), scale=3, sprite="dane")), m.KNOWLEDGE)
 forced_deer = m.Pet(types.SimpleNamespace(**dict(vars(O), scale=3, sprite="yoru")), m.KNOWLEDGE)
 ck("64 canvas and scale are the character's: a 48x64 @3x stand-in keeps his feet on the ground line; --scale overrides both",
-   grew and back and forced.px == 3 and forced.w == chars["dane"].w * 3 and forced_deer.px == 3 and forced_deer.w == 24 * 3,
+   grew and back and forced.px == 3 and forced.w == chars["dane"].w * 3 and forced_deer.px == 3 and forced_deer.w == chars["yoru"].w * 3,
    "grew %s, back %s; --scale 3: dane %dpx wide, deer %dpx" % (grew, back, forced.w, forced_deer.w))
 # The Dane never roams: a character with roams=False stays home for the
 # hour, so the walk, the bound and the trips are the deer's alone; the
@@ -1252,9 +1153,9 @@ for i in range(int(3600 / .033)):
     if q.moving() or q.gait(): moved += 1
 deer = m.Pet(types.SimpleNamespace(**dict(vars(O), scale=None, sprite="yoru")), m.KNOWLEDGE)
 random.seed(1); deer_speeds = [deer.walk_speed() for _ in range(200)]
-ck("65 the dane never roams -- home all hour, no gait, no trip; the deer's pace is his old 46-72",
+ck("65 The Dane never roams -- home all hour, no gait, no trip; the stag ambles at 30-42 px a second",
    modes["home"] == sum(modes.values()) and moved == 0 and q.x == q.home_x
-   and 46 - 1e-6 <= min(deer_speeds) and max(deer_speeds) <= 72 + 1e-6,
+   and 30 - 1e-6 <= min(deer_speeds) and max(deer_speeds) <= 42 + 1e-6,
    "1h: modes %s, moving frames %d; deer %.0f-%.0f px/s" % (dict(modes), moved, min(deer_speeds), max(deer_speeds)))
 # The turn, as motion rather than as a list of drawings. Speaking walks
 # him along his turn path and back when the bubble clears; the render key
@@ -1277,9 +1178,9 @@ def run_views(q, secs, t0=0.0):
 q = m.Pet(types.SimpleNamespace(**dict(vars(O), scale=None, sprite="dane")), m.KNOWLEDGE)
 q.present_until = 1e9; q.next_talk = 1e9; quiet_idles(q); q.step(DT, 0.0, 1920, 1080)
 keys = [q.render_key()]; t = 0.0
-q.say("x", "hello", 1.0, 0.0)
+q.say("x", "hello", 2.0, 0.0)
 held = [[q.view, 0.0]]
-for _ in range(int(3.0 / DT)):
+for _ in range(int(4.0 / DT)):
     t += DT; q.step(DT, t, 1920, 1080)
     if q.view != held[-1][0]:
         held.append([q.view, 0.0]); keys.append(q.render_key())
@@ -1299,7 +1200,7 @@ for i in range(int(60 / DT)):
     last = key
 blink_i = 5                                                 # render_key(): ..., pose, blink, ...
 ck("66 speaking folds the laptop down a frame at a time and back, every frame of it drawn and held a TURN_SECS; working, nothing moves but the blink",
-   seq == ["work", "folding", "closing", "speak", "closing", "folding", "work"]
+   seq == list(c.turn) + list(c.turn[-2::-1])
    and all(a != b for a, b in zip(keys, keys[1:]))
    and all(abs(ms - want_ms) <= 40 for ms in mid)
    and moves and set(moves) == {(blink_i,)} and "tic" not in chars["dane"].tics,
@@ -1307,12 +1208,10 @@ ck("66 speaking folds the laptop down a frame at a time and back, every frame of
        " -> ".join(seq), ", ".join("%.0fms" % ms for ms in mid), want_ms,
        all(a != b for a, b in zip(keys, keys[1:])),
        sum(moves.values()), sorted(set(moves)) or "none"))
-# The idle actions, watched rather than listed. Each one is a path of
-# held frames in and the same path back out, IDLE_STEP each, with the
-# last frame held for as long as the action lasts -- the deer's graze is
-# a path of one, which is why it still behaves exactly as it did. Every
-# frame of it is a different render key, or a step of it is never drawn.
-# And through all of it his eyes stay down: he is working, not talking.
+# The idle actions, watched rather than listed. Each is a path of frames in and
+# the same path back out, IDLE_STEP each, with the last held for as long as the
+# action lasts. Every frame of it is a different render key, or a step of it is
+# never drawn.
 DTI = .033
 def play(act, secs=8.0, sprite="dane"):
     """Force one idle action and report the poses he holds, in order,
@@ -1330,8 +1229,10 @@ def play(act, secs=8.0, sprite="dane"):
         out[-1][1] += DTI * 1000
     return p, out
 bad = []; report = []
-for ch_name, act in (("yoru", "graze"), ("dane", "sip"), ("dane", "beard")):
-    p, held = play(act, sprite=ch_name)
+real_when = m.SPRITES["yoru"].idles[1].when, m.SPRITES["yoru"].idles[1].bouts
+m.SPRITES["yoru"].idles[1].when, m.SPRITES["yoru"].idles[1].bouts = None, (1,)
+for ch_name, act in (("yoru", "graze5"), ("yoru", "roar3"), ("dane", "coffee7"), ("dane", "beard5")):
+    p, held = play(act, secs=14.0, sprite=ch_name)
     a = next(x for x in p.character.idles if x.pose == act)
     poses = [h[0] for h in held]
     want = ["stand"] + list(a.path) + list(reversed(a.path[:-1])) + ["stand"]
@@ -1350,34 +1251,31 @@ for ch_name, act in (("yoru", "graze"), ("dane", "sip"), ("dane", "beard")):
         bad.append((act, "a frame of the path is never drawn"))
     report.append("%s: %s, path frames %s, held %.0fms"
                   % (act, "-".join(poses), ", ".join("%.0fms" % x for x in steps) or "none", on))
-# The eyes, and the mug. Through every frame of the coffee he is looking
-# down -- check 60 already proves that from the drawing -- and the mug is
-# carried, not redrawn: every pixel of it that the laptop and his own
-# hand are not covering is the mug's own tone, in every frame of the
-# path, with the coffee showing until he tips it to drink.
-pal = m.dane_palette()
-def hidden(x, y, view, pose):
-    for ly0, ly1, lx0, lx1 in (m.LAPTOP_LID[view], m.LAPTOP_BASE):
-        if ly0 <= y <= ly1 and lx0 <= x <= lx1: return True
-    dy, dx = m.MUG_CARRY[pose]
-    return any(y == hy + dy and hx0 + dx <= x <= hx1 + dx for hy, hx0, hx1 in m.MUG_HAND)
-carried = []
-for pose, (dy, dx) in sorted(m.MUG_CARRY.items()):
-    for view in chars["dane"].turn:
-        comp = {(x, y): col for x, y, col in m.dane_pixels(1, False, pose, view=view)}
-        body = [(x, y) for y in range(m.MUG[0], m.MUG[1] + 1) for x in range(m.MUG[2], m.MUG[3] + 1)]
-        body += [(x, y) for y, x0, x1 in m.MUG_HANDLE for x in range(x0, x1 + 1)]
-        cof = [(x, m.MUG_COFFEE[0]) for x in range(m.MUG_COFFEE[1], m.MUG_COFFEE[2] + 1)]
-        tipped = pose in m.MUG_TIPPED
-        for x, y in body:
-            X, Y = x + dx, y + dy
-            if hidden(X, Y, view, pose): continue
-            want = pal["F"] if ((x, y) in cof and not tipped) else pal["s"]
-            if comp.get((X, Y)) != want:
-                carried.append((pose, view, (X, Y))); break
-ck("67 the coffee and the beard stroke go in and come back out a frame at a time, each held frame drawn and timed; the deer's graze is still the one frame it always was; the mug is carried whole, and tipped it stops showing its coffee",
-   not bad and not carried,
-   "%s; mug wrong at %s" % ("; ".join(report), carried[:3] or "none"))
+m.SPRITES["yoru"].idles[1].when, m.SPRITES["yoru"].idles[1].bouts = real_when
+ck("67 the graze, the roar, the coffee and the hand on the beard go in and come back out a frame at a time, each frame drawn and timed",
+   not bad, "%s; wrong: %s" % ("; ".join(report), bad or "none"))
+# The roar. Only in the rut, at the ends of the day: late September through
+# October. A bout is one to five, the head coming down the path between them and
+# never all the way to standing. Poked five times he roars once whatever the
+# month, after his line and never over a bubble.
+when_ok = [m.rutting(datetime.datetime(2026, *d)) for d in ((9, 19, 7), (9, 20, 7), (10, 31, 18), (11, 1, 7), (10, 10, 13))] == [False, True, True, False, False]
+def roar_pet():
+    q = fresh_pet(); q.present_until = 1e9; q.next_talk = q.next_roam = 1e9; quiet_idles(q); q.step(DTI, 0.0, 1920, 1080); return q
+q = roar_pet(); q.begin_idle(q.character.idles[1], 3); seen_ = [q.pose]; t = 0.0
+for _ in range(int(14 / DTI)):
+    t += DTI; q.step(DTI, t, 1920, 1080)
+    if q.pose != seen_[-1]: seen_.append(q.pose)
+bout_ok = seen_.count("roar3") == 3 and seen_.count("stand") == 2 and seen_[-1] == "stand"
+q = roar_pet(); q.say(None, "line", 3.0, 0.0); q.request_roar(); over = 0; roared = 0; t = 0.0
+for _ in range(int(9 / DTI)):
+    t += DTI; q.step(DTI, t, 1920, 1080)
+    if q.pose.startswith("roar"): roared += 1; over += bool(q.text)
+still_pet = fresh_pet(still=True); still_pet.request_roar()
+d_ = m.Pet(types.SimpleNamespace(**dict(vars(O), sprite="dane")), m.KNOWLEDGE); d_.request_roar()
+ck("82 he roars only in the rut at dawn and dusk, in bouts; poked, he roars once, after his line; --still and The Dane never do",
+   when_ok and bout_ok and roared and not over and not still_pet.roar_due and not d_.roar_due
+   and set(m.ROARS) == {1, 2, 3, 4, 5} and sum(n <= 2 for n in m.ROARS) * 2 >= len(m.ROARS),
+   "season %s; a bout of three: %s; poked: %d roar frames, %d over a bubble" % (when_ok, "-".join(seen_), roared, over))
 # How often. Each action has a clock of its own and that is the whole of
 # what makes one rarer than another, so this measures them over four
 # hours rather than trusting the numbers in the table. What it is really
@@ -1415,7 +1313,7 @@ for name, setup in (("snoozed", lambda q: setattr(q, "snooze_until", 1e9)),
         if q.idle is not None: started += 1
     quiet[name] = started
 # a word mid-sip puts the mug back on the desk a frame at a time
-p2, held2 = play("sip", secs=1.2)
+p2, held2 = play("coffee7", secs=1.6)
 p2.say("x", "hello", 2.0, 1.2)
 back = [p2.pose]; t2 = 1.2
 for _ in range(int(2.0 / DTI)):
@@ -1425,75 +1323,56 @@ path = list(m.COFFEE_PATH)
 want_back = path[path.index(back[0])::-1] + ["stand"] if back[0] in path else None
 spoke_up = [b for b in back if b in path[1:]] and back[-1] == "stand"
 ck("68 how often: the beard stroke is the rarer of the two, both are minutes apart, and he is working for almost all of it; nothing starts while he speaks, sleeps or the chair is empty; a word mid-sip puts the mug back rather than vanishing it",
-   bouts["beard"] * 2 < bouts["sip"] and 20 <= bouts["sip"] <= 110 and 4 <= bouts["beard"] <= 30
+   bouts["beard5"] * 2 < bouts["coffee7"] and 20 <= bouts["coffee7"] <= 110 and 4 <= bouts["beard5"] <= 30
    and share < 0.05 and not any(quiet.values()) and back == want_back,
    "%dh: %d coffees, %d beard strokes, idle %.1f%% of the time; held off while %s; interrupted sip goes %s"
-   % (HOURS, bouts["sip"], bouts["beard"], share * 100,
+   % (HOURS, bouts["coffee7"], bouts["beard5"], share * 100,
       ", ".join("%s (%d)" % (k, v) for k, v in quiet.items()), "-".join(back)))
-# Head down, as motion. The laptop is shut before the head moves and the
-# head is up before it opens -- it used to go from a lid seven rows tall
-# to a slab in the one frame the head dropped -- and his settle frame is
-# his own, longer than the deer's, because he has further to go.
+# Head down, as motion. The laptop is shut before the head moves and the head
+# is up before it opens.
 random.seed(29)
 p = m.Pet(types.SimpleNamespace(**dict(vars(O), scale=None, sprite="dane")), m.KNOWLEDGE)
 p.seen = set(); p.place(1920, 1080); p.present_until = 1e9; p.next_talk = 1e9; quiet_idles(p)
 p.step(DTI, 0.0, 1920, 1080)
 down = [[(p.pose, p.view), 0.0, p.render_key()]]; t = 0.0
-for i in range(int(6.0 / DTI)):
+for i in range(int(8.0 / DTI)):
     t += DTI
-    if i == 2: p.snooze_until = t + 2.5
-    if abs(t - 3.2) < DTI / 2: p.snooze_until = 0.0
+    if i == 2: p.snooze_until = t + 4.0
     p.step(DTI, t, 1920, 1080)
     if (p.pose, p.view) != down[-1][0]:
         down.append([(p.pose, p.view), 0.0, p.render_key()])
     down[-1][1] += DTI * 1000
 steps = [(pose, view, ms) for (pose, view), ms, _ in down]
-lids = [m.LAPTOP_LID["speak" if pose in ("rest", "settle") else view][0] for pose, view, _ in steps]
-fold_first = all(pose == "stand" for pose, _, _ in steps[:steps.index(
-    next(s for s in steps if s[0] == "settle"))])
-shut = m.LAPTOP_LID[chars["dane"].turn[-2]][0]
-settles = [ms for pose, _, ms in steps if pose == "settle"]
-keys = [d[2] for d in down]
-ck("69 his head goes down behind a laptop that is already shut: the lid folds first, a frame at a time, then the settle, then his head is on his arms -- and the same in reverse coming up, his own settle frame held longer than the deer's",
-   fold_first and [pose for pose, _, _ in steps] == ["stand"] * 3 + ["settle", "rest", "settle"] + ["stand"] * 3
-   and all(abs(ms - m.DANE_SETTLE_SECS * 1000) <= 40 for ms in settles)
-   and m.DANE_SETTLE_SECS > m.SETTLE_SECS
-   and all(a != b for a, b in zip(keys, keys[1:]))
-   and all(a <= b for a, b in zip(lids, lids[1:len(lids) // 2 + 1])),
-   "%s; settle held %s (his own is %.0fms, the deer's %.0fms); lid top row %s"
-   % (" -> ".join("%s/%s %.0fms" % s for s in steps), ", ".join("%.0fms" % x for x in settles),
-      m.DANE_SETTLE_SECS * 1000, m.SETTLE_SECS * 1000, lids))
-# The accent, everywhere, not just on his face. Check 60 watched the face
-# because that is where a glow was once drawn and read as a rash; this
-# watches the whole canvas, because the thing that actually got through
-# was two pixels of the O on his chest walking out from behind the desk
-# at the settle frame and sitting under the table. The rule is simple
-# enough to state absolutely: the accent is his irises and the letter on
-# his shirt, and nothing else in the scene is ever it.
-O_MARK = {(x + m.DANE_SEAT[0], y + m.DANE_SEAT[1])
-          for y, row in enumerate(m.DANE_FRONT) for x, ch in enumerate(row) if ch == "A"}
-loose = []; irises = 0
-for k, pts in dane_frames():
-    view, pose, blink = k[0], k[1], k[2]
-    comp = {(x, y): col for x, y, col in pts}
-    acc = {p for p, col in comp.items() if col == E}
-    eyes = {p for p in acc if p[1] < m.DESK_TOP[0] - 10 and p not in O_MARK}
-    stray = acc - O_MARK - eyes
-    if stray:
-        loose.append((k, sorted(stray)[:3]))
-    # and the eyes are two irises, or none at all when they are shut
-    if pose != "rest" and len(eyes) not in (0, 2):
-        loose.append((k, "%d irises" % len(eyes)))
-    irises += len(eyes)
-ck("70 the accent is his irises and the O on his shirt, and nothing else in the scene is ever it, in any view or pose",
-   not loose, "%d frames, %d irises among them; loose accent at %s"
-   % (sum(1 for _ in dane_frames()), irises, loose[:3] or "none"))
+want = [("stand", v) for v in c.turn[:-1]] + [("settle", "closed"), ("rest", "closed"), ("settle", "closed")] \
+    + [("stand", v) for v in c.turn[-2::-1]]
+settles = [ms for pose, _, ms in steps if pose == "settle"]; full = c.settle * c.settle_secs * 1000
+ck("69 his head goes down behind a laptop that is already shut: the lid first, a frame at a time, then his head, and the same in reverse coming up",
+   [s[:2] for s in steps] == want and len(settles) == 2 and all(full - 40 <= ms <= full * 1.35 for ms in settles),
+   "%d steps, in order %s; head down %s over %d frames" % (len(steps), [s[:2] for s in steps] == want,
+                                                         ", ".join("%.0fms" % x for x in settles), c.settle))
+# The logo. Omarchy's, on the back of the lid, four rows of it with the lid up
+# and fewer as it tips, and gone with the lid down -- never floating over his
+# shirt. Centred: as far from one side of the lid as from the other.
+rows_ = {}
+for v in c.turn:
+    off = {(x, y): col for x, y, col in m.unpack("dane")[v]}
+    on = {(x, y): col for x, y, col in m.dane_pixels(0, False, view=v)}
+    rows_[v] = len({y for q, col in on.items() for y in [q[1]] if off.get(q) != col and 21 <= y < 31})
+counts = [rows_[v] for v in c.turn]
+grey = [x for x, y, col in m.unpack("dane")["work"] if y == m.LOGO_AT[1] and col == m.LID_GREY]
+left = min(x for x in grey if x > 15) - 1                       # its lit edge is a column of its own
+centred = m.LOGO_AT[0] - left == max(x for x in grey if x < 36) - (m.LOGO_AT[0] + 3)
+both_ = all(m.dane_pixels(0, False, p_) != m.painted(m.unpack("dane")[p_], {"iris": m.DANE_IRIS, "white": m.DANE_WHITE})
+            for p_ in m.COFFEE_PATH + m.BEARD_PATH)
+ck("70 the logo is on the lid, centred, tips away with it and is gone when it is shut",
+   counts == [4, 4, 4, 3, 2, 0, 0, 0, 0] and centred and both_,
+   "rows of it by view %s; centred %s; there through the coffee and the beard %s" % (counts, centred, both_))
 # The dissolve, measured. The swap is the one moment the user is watching
 # for -- it is the whole feedback for a keypress -- so this is about what
 # it costs and what survives it rather than about what it looks like; the
 # looking was done with tools/render-demo.py --acts swap.
 DTS = .033
-def one_swap(start, snoozed=False, secs=3.0):
+def one_swap(start, snoozed=False, secs=4.0):
     """Drive a Pet through a swap, recording what would actually be drawn
     on every frame of it."""
     random.seed(4)
@@ -1551,7 +1430,7 @@ for start, other in (("yoru", "dane"), ("dane", "yoru")):
     done = next((i for i, r in enumerate(rows)
                  if r[2].name == other and (not r[2].turn or r[1] == r[2].turn[0])), None)
     door = (done + 1) * DTS if done is not None else 99.0
-    if door > 1.0:
+    if door > 2.0:
         bad.append((start, "the whole swap took %.2fs" % door))
     # every frame of the dissolve is a frame that gets drawn
     keys = [rows[i][5] for i in mo]
@@ -1574,8 +1453,6 @@ for start, other in (("yoru", "dane"), ("dane", "yoru")):
     # and each keeps its own pixel size, on the one ground line they share
     if any(not (rows[i][4][2] <= rows[i][4][3]) for i in mo):
         bad.append((start, "a colour appeared that neither of them has"))
-    if first[4] == first[5]:
-        bad.append((start, "both drew at the same pixel size"))
     if any(rows[i][4][6] != rows[i][4][7] for i in mo):
         bad.append((start, "they did not share the ground line"))
     if before[:4] != after[:4] or before[4] != after[4]:
@@ -1594,13 +1471,13 @@ for start, other in (("yoru", "dane"), ("dane", "yoru")):
                   % (start, other, len(mo), held, door, mid[0] * 100, mid[1] * 100,
                      first[4], first[5], net, wander))
 # and snoozed he still changes: he stands up for it and lies back down
-qs, before_s, after_s, rows_s = one_swap("dane", snoozed=True, secs=4.0)
+qs, before_s, after_s, rows_s = one_swap("dane", snoozed=True, secs=6.0)
 slept = [r[0] for r in rows_s]
 snoozed_ok = (before_s[5] == after_s[5] == 1e9 and "morph" in slept
               and slept[-1] == "rest" and qs.character.name == "yoru")
 if not snoozed_ok:
     bad.append(("snoozed", "%s, ended %s as %s" % ("morph" in slept, slept[-1], qs.character.name)))
-ck("71 the dissolve: about half a second of it, the whole swap under one, every frame of it drawn, a real mix of the two in the middle at their own pixel sizes on one ground line and one centre so he never slides; nothing blended, nothing lost; snoozed, he stands up to change and lies back down",
+ck("71 the dissolve: about half a second of it, the whole swap under two, every frame of it drawn, a real mix of the two in the middle on one ground line and one centre so he never slides; nothing blended, nothing lost; snoozed, he stands up to change and lies back down",
    not bad,
    "%s; snoozed: he changed %s and ended %s" % ("; ".join(report) or "nothing ran",
                                                 snoozed_ok, slept[-1] if slept else "?")

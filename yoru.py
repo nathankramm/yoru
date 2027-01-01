@@ -2,7 +2,7 @@
 """
 yoru — a Clippy for Omarchy, minus the reasons everyone hated Clippy.
 
-A pixel deer parks in a corner of your screen and tells you things about
+A pixel stag parks in a corner of your screen and tells you things about
 Omarchy 4 (Quattro). Every tip was checked against the installed release
 under /usr/share/omarchy, not the manual. He knows the desktop, the CLI, the coding
 agents, the shell tools, tmux, Herdr, Foot, Neovim, lazygit, lazydocker,
@@ -30,7 +30,7 @@ Deps (Arch / Omarchy)
 
 Run
     python3 yoru.py
-    python3 yoru.py --corner bl --scale 5 --interval 240 --topics nvim,tmux
+    python3 yoru.py --corner bl --scale 3 --interval 240 --topics nvim,tmux
     python3 yoru.py --ask screenshot        # search his knowledge, print, exit
     python3 yoru.py --list                  # everything he knows
     python3 yoru.py --debug 2>yoru.log      # why he did what he did
@@ -44,6 +44,8 @@ Your own tips
 """
 
 import argparse
+import base64
+import colorsys
 import datetime
 import json
 import os
@@ -55,6 +57,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zlib
 
 VERSION = "1.2.1"
 
@@ -96,64 +99,220 @@ def toggle_visible(*_):
         fn(visible)
     return True                 # keep the signal watch installed
 
-# ---------------------------------------------------------------- sprite ----
-# 24x24. Rows 0-17 come from this map; legs are animated in code.
-#
-# The body is anatomically wrong in two places, on purpose, and both were
-# corrected once and reverted (2026-09-16), so read this before doing it
-# again from the references.
-#
-# The belly tapers the wrong way. Rows 14-17 go from x 2-17 to x 2-15:
-# shallower toward the front, square at the rump. A deer is the opposite
-# -- a deep brisket at the chest and the flank tucking up toward the rear;
-# Longstride's proportion check is that the nose lines up with the front
-# legs and the chest sticks out from there. It was inverted: rows 15-16
-# to x=17, row 17 to x=16, and the rear corner stepped in over rows 16-17
-# (x=3, then x=4). At 16x it was the better deer. At the shipped 4px the
-# near hind leg, a column at x 3-4 from row 18, no longer had body over
-# it: it hung from (4,17) by one diagonal pixel, passed check 51 as one
-# piece, and read as a leg floating beside the body. The tuck cannot
-# move forward of the hind leg because the leg is a fixed column, and the
-# leg cannot move without the respacing described at WALK. So the square
-# rump stays: it is what holds the hind leg on.
-#
-# No jugular groove. John Muir Laws has the brachiocephalicus running
-# skull to shoulder and "the lower edge of this muscle often makes a
-# prominent groove called the jugular groove"; without it neck and chest
-# share a tone with no line between them, and head, neck and shoulder
-# read as one mass, which is what makes the resting neck look thick. It
-# was drawn: three pixels of FAR one inside the throat edge, (17,10)
-# (16,11), continued into the chest at (16,12) so it survived the settle
-# and rest poses, where rows 10-11 slide under the shoulder. Legible in
-# all 22 themes, dark and light. At 4px it read as a smudge, not a line:
-# three pixels of shade is a large share of a neck five wide. A line on
-# the edge itself (18,10) (17,11) only thinned the neck; started from the
-# jaw at (16,9) it was a spot. Not drawn at this size.
-#
-# Sources: johnmuirlaws.com/draw-deer-anatomy (jugular groove, leg taper,
-# hock divot), longstrideillustration.com/deer-drawing-tutorial (nose to
-# front-leg proportion).
-BODY = [
-    "..........a..a..a.......",
-    "...........a.ad.ad......",
-    "............aaaa.d......",
-    ".............ddaa.......",
-    "................aa......",
-    "...............bbbbbb...",
-    "..............bbbbbbbb..",
-    "................bebbbbb.",
-    ".................bbbbbb.",
-    "................bbbbb...",
-    "..............bbbbb.....",
-    "............bbbbbb......",
-    "ccbbbbbbbbbbbbbbbb......",
-    "ccbbbbbbbbbbbbbbbb......",
-    "..bbbbbbbbbbbbbbbb......",
-    "..bbbbbbbbbbbbbbb.......",
-    "..bccccccccccccbb.......",
-    "..bbcccccccccbbb........",
-]
-SW = SH = 24
+# --------------------------------------------------------------- sprites ----
+# Both characters are drawings now, not code: pixel art made for them, cut from
+# the PNGs in art/, cleaned and packed here by tools/pack-sprites.py so this
+# stays one file. Every frame of a character shares one canvas and one ground
+# line. A colour is a fixed one, or a role that is worked out as he is drawn:
+# the eyes, which blink.
+SHEETS = {
+    "yoru": dict(
+        size=(52, 46),
+        colours=(
+            "000000 050101 170402 38150a 5f2610 7f4222 a55b2d ac7a53 cda076 dcb79b eye "
+            "glint "
+        ).split(),
+        frames=(
+            "stand walk1 walk2 walk3 walk4 walk5 walk6 walk7 walk8 trot1 trot2 trot3 "
+            "trot4 trot5 trot6 trot7 trot8 graze1 graze2 graze3 graze4 graze5 lie1 lie2 "
+            "lie3 lie4 lie5 roar1 roar2 roar3 "
+        ).split(),
+        data=(
+            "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"
+        )),
+    "dane": dict(
+        size=(56, 47),
+        colours=(
+            "000000 010001 0b0202 131315 161a26 240a03 252629 2a3346 3c3f42 401b0a 402d1e "
+            "5a2c15 696a6e 6e3c21 82868d 854f2e 9c6852 bdc0c2 c18b71 e0e3e3 eeb586 ffffff "
+            "iris white "
+        ).split(),
+        frames=(
+            "work closed speak lid1 lid2 lid3 lid4 lid5 lid6 coffee1 coffee2 coffee3 "
+            "coffee4 coffee5 coffee6 coffee7 beard1 beard2 beard3 beard4 beard5 snooze1 "
+            "snooze2 snooze3 snooze4 snooze5 snooze6 "
+        ).split(),
+        data=(
+            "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"
+        )),
+}
 
 
 def rgb(h):
@@ -163,17 +322,12 @@ def rgb(h):
 
 # Fallback palette (Tokyo Night) — replaced at runtime by the live Omarchy theme.
 PAL = {
-    "a": rgb("a9b1d6"),   # near antler
-    "d": rgb("8f98c4"),   # far antler
-    "b": rgb("c0caf5"),   # coat
-    "c": rgb("e3e9fb"),   # underside and tail
-    "e": rgb("7dcfff"),   # eye
+    "b": rgb("c0caf5"),   # the bubble's line and text, and his breath
+    "e": rgb("7dcfff"),   # accent: the glint in the stag's eye, The Dane's laptop
 }
-FAR, FAR_HOOF, HOOF = rgb("7f88b5"), rgb("353a58"), rgb("414868")
 OUTLINE = rgb("16161e")
 BUBBLE_BG = rgb("1a1b26")
 ACCENT_HEX = "#7dcfff"
-REST_HOOF = None        # set below, once _rest_hoof exists
 
 THEME_COLORS = os.path.expanduser("~/.local/state/omarchy/current/theme/colors.toml")
 THEME_NAME = os.path.expanduser("~/.local/state/omarchy/current/theme.name")
@@ -186,17 +340,6 @@ def _blend(a, b, t):
 
 def _lum(c):
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
-
-
-def _rest_hoof():
-    """The hoof tone for the resting pose: whichever of the two hoof tones
-    sits further in luminance from the strip of shade the hooves lie in.
-    Lying down, a hoof is a mark in that strip and nothing else, and a mark
-    too close in value to it melts away -- which is what happened to the
-    first attempt. Every shipped theme picks FAR_HOOF today, but on some
-    the other tone is within 0.02 of the strip, so it is measured rather
-    than assumed: a theme must not be able to take the hooves away."""
-    return max((FAR_HOOF, HOOF), key=lambda c: abs(_lum(c) - _lum(FAR)))
 
 
 def read_theme():
@@ -237,10 +380,9 @@ def read_theme():
 
 
 def apply_theme():
-    """Repaint Yoru in the current theme. Semantic keys, so light modes work:
-    the coat is the theme's foreground, so it always contrasts with its
-    background, whichever way round they are."""
-    global PAL, FAR, FAR_HOOF, HOOF, OUTLINE, BUBBLE_BG, ACCENT_HEX, REST_HOOF
+    """Take the bubble, the halo and the accent from the current theme. The two
+    of them keep their own colours."""
+    global OUTLINE, BUBBLE_BG, ACCENT_HEX
     t = read_theme()
     if not t:
         return False
@@ -262,19 +404,11 @@ def apply_theme():
 
     lum = _lum
 
-    # Highlight away from the background, so the underside reads as shading
-    # in dark themes and in light ones alike.
     away = (1, 1, 1) if lum(bg) < 0.5 else (0, 0, 0)
-    belly = col("bright_foreground", "light_foreground")
-    if belly is None or abs(lum(belly) - lum(fg)) < 0.04:
-        belly = _blend(fg, away, 0.30)
-    if abs(lum(belly) - lum(fg)) < 0.04:
-        # fg is already pure black or white; shade toward the background.
-        belly = _blend(fg, bg, 0.22)
 
-    # Some themes set accent == foreground (kanagawa), which would hide the
-    # eye in the middle of the head. Judge on hue as well as brightness, so a
-    # vivid blue accent that merely matches the coat's luminance still counts.
+    # Some themes set accent == foreground (kanagawa), which would lose the
+    # heading in the bubble. Judge on hue as well as brightness, so a
+    # vivid blue accent that merely matches the text's luminance still counts.
     def visible(c):
         if c is None:
             return False
@@ -291,14 +425,7 @@ def apply_theme():
             accent = _blend(fg, away, 0.55)
 
     PAL["b"] = fg
-    PAL["c"] = belly
-    PAL["a"] = _blend(fg, bg, 0.22)
-    PAL["d"] = _blend(fg, bg, 0.40)
     PAL["e"] = accent
-    FAR = _blend(fg, bg, 0.46)
-    HOOF = col("muted", "dark_foreground") or _blend(fg, bg, 0.65)
-    FAR_HOOF = _blend(HOOF, bg, 0.45)
-    REST_HOOF = _rest_hoof()
     OUTLINE = bg
     BUBBLE_BG = col("dark_background", "background") or bg
     ACCENT_HEX = "#%02x%02x%02x" % tuple(round(c * 255) for c in accent)
@@ -325,411 +452,180 @@ def theme_stamp():
             return None
 
 
-# Three gaits, and which one is a matter of speed, the same across mammals:
-# a four-beat walk when slow, a two-beat trot at intermediate speeds, a
-# gallop -- for a deer, a bound -- when fast. He ambles at about half a
-# body length a second, which is a walk, and the walk below is the roam
-# gait. It is the drawing that shipped all day on 2026-09-16, and what
-# follows is the whole of that evening's work on it, all of it reverted,
-# recorded so nobody re-derives it from the references.
+def unpack(name):
+    """{frame: [(x, y, colour or role)]} for a character, decoded once."""
+    hit = _frames.get(name)
+    if hit is None:
+        sheet = SHEETS[name]
+        w, h = sheet["size"]
+        raw = zlib.decompress(base64.b64decode(sheet["data"]))
+        ink = [None] + [c if c in ROLES else rgb(c) for c in sheet["colours"]]
+        hit = {}
+        for n, frame in enumerate(sheet["frames"]):
+            cells = raw[n * w * h:(n + 1) * w * h]
+            hit[frame] = [(i % w, i // w, ink[v]) for i, v in enumerate(cells) if v]
+        _frames[name] = hit
+    return hit
+
+
+_frames = {}
+# Colours decided as he is drawn. Everything else in a sheet is a fixed one.
+ROLES = ("eye", "glint", "iris", "white")
+
+
+def painted(points, roles, patch=None):
+    """A frame with its roles filled in and, over it, a patch: {(x, y): colour,
+    or None for nothing there}. A patch is how an ear or a jaw moves without a
+    frame of its own."""
+    if patch:
+        points = [q for q in points if (q[0], q[1]) not in patch]
+        points += [(x, y, c) for (x, y), c in patch.items() if c is not None]
+    return [(x, y, roles[c] if c in roles else c) for x, y, c in points]
+
+
+# ---------------------------------------------------------------- the stag ----
+# A red deer stag, in his own colours whatever the theme. He walks at an amble,
+# trots about one trip in five, grazes, lies down when you are away, and in the
+# rut he roars. He was a hand-plotted whitetail, 24 pixels square, until 1.3.0.
 #
-# The walk: each foot lands on its own, in lateral sequence -- near hind,
-# near fore, far hind, far fore -- a quarter of the stride apart, and three
-# feet are on the ground at almost any moment. One leg per frame is in the
-# air here, knee bent, coming forward; the other three are planted: just
-# landed at reach, under, and pushing off. No bob; a walk is level, head
-# included. A walking quadruped's head does nod, once per foreleg, and it
-# was drawn -- WALK_NOD dropped the skull one row on frames 1 and 3. At
-# this size that is a rigid translation of the whole head-and-antlers
-# block while the neck keeps its shape, which reads as jitter, not a nod:
-# a real nod is a rotation the neck can't express in one row, and twice a
-# stride it was frequent noise on top of legs that already read as
-# walking. Removed for that reason; don't add it back for accuracy.
-#
-# Known and kept: the legs merge. They are 2px columns one column apart
-# within a pair (near hind x 3-4, far hind 6-7; far fore 10-11, near fore
-# 13-14) with lower offsets of +-2, so every crossing shares a column --
-# frame 0 row 21 is one 4-wide block at x 4-7, frame 3 is x 11-14, and
-# frames 1 and 2 overlap outright; 14 of the 16 gait and settle frames
-# have a leg row wider than two, and audit check 56 ratchets that count.
-# Three fixes were built and each was reverted at 4px, the only size
-# that told the truth all evening:
-#
-# An even respacing to x 3, 7, 11, 15 with +-1 offsets and the far legs'
-# swing clamped away from their near mate cleared every frame at 16x and
-# read as insect legs at 4px -- four posts with a gap between each,
-# where a deer shows two clustered pairs. A +-1 stride on the near legs
-# read as a shuffle. Both reverted.
-#
-# Then the overlap was separated from the touching. Manning Krull, on
-# sprites 24 pixels high or smaller, has overlapped legs as normal at
-# this size, the near leg drawn brighter doing the separating; measured
-# at 4px, a bright leg against a dim one reads as two legs in every
-# shipped theme (everforest is the closest pair of tones). What does not
-# read is a far leg half covered -- the near leg wins the shared column
-# and the tone boundary lands inside the pair, one thick leg with a dark
-# edge -- or two legs of one tone touching, dim on dim being one wide
-# shape. Two rules follow: a far leg may be fully covered, never partly,
-# and legs of one tone never touch. The arithmetic: pairs three columns
-# apart make a crossing legal when the two offsets toward each other sum
-# to 0 or 1 (a gap, a touch) or 3 (an exact cover), never 2; a strict
-# no-shared-column rule would cap the total stride at 2. A table on
-# straight legs satisfied both rules with a stride of three -- near hind
-# +2/-1, near fore +1/-2, far legs +-1, a far leg exactly under its near
-# mate in two frames -- and was clean in all four frames at 4px. Running,
-# it still read as an insect, and that was the real finding: four 2px
-# columns moving one at a time are what an insect looks like at this
-# size, whatever is done about spacing, stride or overlap. All of that
-# work was on the wrong problem.
-#
-# So the trot was tried for the roam, since it moves the legs as two
-# diagonal pairs and the eye groups the pairs -- Krull says the same for
-# small sprites, legs apart and legs together, the brain filling in four
-# -- with its far legs given their own table so it met the two rules.
-# Running at his speed it read as squid-like: a fast gait played slow.
-# Reverted too. Both readings are real, the insect and the squid, and of
-# the three the merging walk was judged the least wrong. The biomechanics
-# were right throughout; what the drawing can carry at 24x24 is what
-# decides.
-WALK = [
-    dict(d1=0, d2=1, up=1),      # swinging: lifted, coming forward
-    dict(d1=1, d2=2, up=0),      # reaching, just landed
-    dict(d1=0, d2=0, up=0),      # under
-    dict(d1=-1, d2=-2, up=0),    # pushing off
-]
-WALK_PHASE = dict(nr=0, nf=1, fr=2, ff=3)
-# Sprite pixels of travel per frame of each gait; four frames to a stride.
-WALK_STEP, BOUND_STEP = 2.2, 3.2
-# The shortest trip worth taking, in strides. One is the gait's floor --
-# every foot lifts once, from any phase, since `dist` carries over -- but a
-# deer that stops after his first stride reads as a hesitation, not a trip.
-# Two is where a walk reads as going somewhere: 70px at the default scale.
+# The walk and the trot are eight frames to a stride. A step is how far the
+# ground passes in one frame, in sprite pixels, measured from the planted
+# hooves: any other number and his feet slide.
+GAIT_FRAMES = 8
+WALK_STEP, TROT_STEP = 2.1, 4.2
+TROT_SPEED = 130.0            # screen pixels a second; about 65 ms a frame at 2x
+# The shortest trip worth taking, in strides. A deer that stops after his first
+# one reads as a hesitation, not a trip.
 MIN_TRIP_STRIDES = 2
-# The wag: two swings, the tip on the flank for a beat and off for a beat.
-WAG_SECS = 0.6
+# Lying down and getting up run through the same frames, one way or the other.
+SETTLE_SECS = 0.14
+STAG_LIE = ("lie1", "lie2", "lie3", "lie4")           # then "lie5", held
+STAG_GRAZE = ("graze1", "graze2", "graze3", "graze4", "graze5")
+STAG_ROAR = ("roar1", "roar2", "roar3")
+IDLE_STEP = 0.14              # a frame on the way into an idle action, or out
+
+WAG_SECS = 0.6                # a swish of the tail: two swings
 WAG_BEAT = 0.15
-# The trot: two-beat, diagonal pairs in phase -- near hind with far fore --
-# and the body rises a row on the pass, the legs lengthening to meet it.
-# Drawn, not used: it was the roam gait from the first commit, gave way
-# to the walk for accuracy on 2026-09-16, came back the same night when
-# the walk read as an insect, and went again when a trot at walking
-# speed read as a squid (see WALK). The far legs are the near table two
-# frames on, which breaks the overlap rules at WALK -- far hind and far
-# fore a shared column apart in frame 0, a dim sliver beside each near
-# leg in frame 2. What met them, if it is ever wanted again: the far
-# legs on their own table, the far fore stepping back one with the near
-# hind in frame 0 and forward one under the near fore in frame 2, the
-# far hind standing; the near legs unchanged.
-TROT = [
-    dict(r1=0, r2=-1, f1=1, f2=2),
-    dict(r1=0, r2=0, f1=0, f2=0),
-    dict(r1=0, r2=1, f1=0, f2=-2),
-    dict(r1=0, r2=0, f1=0, f2=0),
-]
-BOB = [0, -1, 0, -1]
-
-
-def _leg(out, ax, d1, d2, col, hoof, lift=0, top=18, floor=None, up=0):
-    """Upper leg from `top` to row 20, lower leg 21-22, hoof 23, all plus
-    `lift`. When the trot bobs the body up a row the upper leg starts a
-    row higher to meet it -- the legs straighten under the animal, the
-    hooves stay on the ground -- or row 17 empties and the halo fills it
-    as a seam. `up` is a foot in the air: the lower leg and hoof rise
-    that many rows, the upper stays, so the knee bends. A body that has
-    come down over the legs (`floor`) hides their tops; drawing them
-    anyway puts four coat-colored stripes through the belly."""
-    for y in range(top, 21):
-        for i in range(2):
-            if floor is None or y > floor:
-                out.append((ax + d1 + i, y + lift, col))
-    for y in range(21, 23):
-        for i in range(2):
-            if floor is None or y > floor:
-                out.append((ax + d2 + i, y + lift - up, col))
-    for i in range(2):
-        out.append((ax + d2 + i, 23 + lift - up, hoof))
-# A bound is not a faster trot. The legs pair up front and back and the whole
-# body leaves the ground, which is why a startled deer reads as a deer.
-BOUND = [
-    dict(r1=1, r2=2, f1=-1, f2=-2, lift=-2),   # tucked, airborne
-    dict(r1=0, r2=1, f1=0, f2=-1, lift=-1),
-    dict(r1=-1, r2=-2, f1=1, f2=2, lift=0),    # reaching, landing
-    dict(r1=0, r2=0, f1=0, f2=0, lift=-1),
-]
-
-
-# Rows 0-11 are everything forward of the shoulder: antlers, skull, neck.
-# Grazing swings that whole assembly down and out rather than redrawing it,
-# which keeps one animal instead of two that only mostly match.
-GRAZE_SHIFT = (2, 4)
-# Lying down is the same trick the other way about. The body drops by the
-# height of its legs less one row, so it sits on a strip of shade along
-# the ground line where the folded legs are; the legs themselves are not
-# drawn, only two hooves as marks in that strip, one at the rear and one
-# midway along the belly. At 24x24 anything more reads as grit, and a knee
-# or a hoof ahead of the chest reads as a deer that fell over. What says
-# "settled" is the head: pulled back three and down one, so the neck rows
-# disappear into the shoulders and the muzzle sits over the chest instead
-# of ahead of it. The body itself is left alone -- this is a transition
-# from the standing animal, and he has to stay recognizably the same one.
-REST_SHIFT = (0, 5)
-REST_HEAD = (-2, 7)
-# One frame between the two, used going down and getting up, the same
-# four-frame trick the bound uses rather than a tween: head already pulled
-# back, body two rows down of the five, and the legs bent under it -- hind
-# folding forward at the hock, fore folding back at the knee -- with only
-# what shows below the body drawn. Without it the change is a teleport,
-# and it is the one moment the user is watching, because it is what
-# confirms the snooze took.
-SETTLE_SHIFT = (0, 2)
-SETTLE_HEAD = (-2, 4)
-SETTLE_LEGS = dict(r1=0, r2=1, f1=0, f2=-1)
-SETTLE_SECS = 0.15
-
 
 # Cud. A bedded deer chews, and it is the motion that keeps the pose from
-# reading as a frozen frame. The lower jaw is one row of the head, ending
-# at x=18 on the resting head; a chew is one pixel of chin at 19, ahead
-# of it and under the muzzle, and nothing else -- lateral, the way a
-# ruminant's jaw moves, never the mouth opening, which would read as
-# speech, and never the row itself, whose rear pixel is the neck line on
-# the pulled-back head. A second chin position at 20 was tried: it hangs
-# from the muzzle tip with a notch in the jaw line and reads as a
-# detached pixel. Anything that continues the jaw row is 19.
-#
-# The real numbers: a whitetail chews a bolus 40-55 times at 78-93 a
-# minute, then swallows and brings up the next. What is shown is
-# deliberately not that. At 24x24 one pixel on a fixed beat for forty
-# seconds is exactly a blinking status light, so each chew gets its own
-# interval around the real mean, the bouts are short -- ten seconds or
-# so -- and the stillness between them is longer than the chewing.
-CHEW_STEP = (0.28, 0.50)      # chin out or in, jittered: 0.56-1.0s a chew
+# reading as a frozen frame. Each chew gets its own interval around the real
+# mean, in short bouts with longer stillness between, because one pixel on a
+# fixed beat is a blinking status light.
+CHEW_STEP = (0.28, 0.50)      # jaw down or up: 0.56-1.0s a chew
 CHEW_BOUT = (8, 14)           # chews per bout
 CHEW_PAUSE = (10, 20)         # seconds between bouts
+# Grazing, the head bobs as he tears at the grass.
+NIBBLE = (0.35, 0.80)
 # Dozing. Bedded deer sleep far less than they lie down (Woods), and when
 # they do it is brief: "30 seconds to a few minutes of dozing, followed by
-# a brief alert period, and then more dozing" (Adams, NDA). The pose does
-# not change -- the head stays up -- only the eye: shut, it is a pixel of
-# shade where the accent was, an eye that isn't lit. He beds alert first,
-# and cud is a waking activity, so eye open and chewing is alert, eye
-# closed and still is dozing. The ears never stop either way.
+# a brief alert period, and then more dozing" (Adams, NDA). The head stays
+# up; only the eye shuts. Cud is a waking activity, so eye open and chewing is
+# alert, eye closed and still is dozing. The ears never stop either way.
 DOZE_FIRST = (30, 120)
 DOZE_FOR = (30, 180)
 DOZE_ALERT = (15, 60)
 
-
-def _folded_legs(out):
-    for x in range(3, 15):
-        out.append((x, 23, FAR))
-    for x in (3, 4, 9, 10):
-        out.append((x, 23, REST_HOOF))
-
-
-REST_HOOF = _rest_hoof()
-
-
-def pixels(frame, blink, pose="stand", ear=0, tail=0, gait=None, chew=0, doze=0):
-    """One frame. `gait` is None parked, else "walk", "trot" or "bound".
-    `tail` is 1 for the wag, 2 for the flag."""
-    out = []
-    grazing, resting = pose == "graze", pose == "rest"
-    settling = pose == "settle"
-    bound, walking = gait == "bound", gait == "walk"
-    # Each leg's (d1, d2, up): the walk phases them one by one, the trot
-    # and bound pair them, near against far.
-    if settling:
-        s = SETTLE_LEGS
-        legs = dict(nr=(s["r1"], s["r2"], 0), nf=(s["f1"], s["f2"], 0),
-                    fr=(s["r1"], s["r2"], 0), ff=(s["f1"], s["f2"], 0))
-    elif walking:
-        legs = {k: (WALK[(frame - p) % 4]["d1"], WALK[(frame - p) % 4]["d2"],
-                    WALK[(frame - p) % 4]["up"]) for k, p in WALK_PHASE.items()}
-    else:
-        table = BOUND if bound else TROT
-        near, far = table[frame], table[(frame + 2) % 4]
-        legs = dict(nr=(near["r1"], near["r2"], 0), nf=(near["f1"], near["f2"], 0),
-                    fr=(far["r1"], far["r2"], 0), ff=(far["f1"], far["f2"], 0))
-    # A bob is a gait thing. Parked, there is none: he is frame 1 all day,
-    # and a body a row off its legs was a seam for as long as he stood
-    # there. Walking he is level, head and all. Trotting, the
-    # body rises on the pass and the legs lengthen to meet it. In a bound
-    # the whole animal leaves the ground, so the legs rise with the body;
-    # lifting the body alone just severs them. Lying down there is
-    # nothing to bob either way.
-    lift = BOUND[frame]["lift"] if bound and not (resting or settling) else 0
-    bob = 0 if resting or settling else BOB[frame] if gait == "trot" else lift
-    top = 18 + (0 if bound else bob)
-    floor = 17 + SETTLE_SHIFT[1] if settling else None
-
-    if not resting:
-        _leg(out, 6, *legs["fr"][:2], FAR, FAR_HOOF, lift, top, floor, legs["fr"][2])
-        _leg(out, 10, *legs["ff"][:2], FAR, FAR_HOOF, lift, top, floor, legs["ff"][2])
-
-    for y, row in enumerate(BODY):
-        for x, ch in enumerate(row):
-            if ch == ".":
-                continue
-            col = PAL[ch]
-            if ch == "e":
-                col = FAR if doze else PAL["b"] if blink else col
-            dx, dy = 0, 0
-            if grazing and y <= 11:
-                dx, dy = GRAZE_SHIFT
-            elif resting:
-                dx, dy = REST_HEAD if y <= 11 else REST_SHIFT
-                if chew and y == 9 and x == 20:
-                    # The chin, one pixel ahead of the jaw's front end.
-                    # Added, not slid: sliding the row also took its rear
-                    # pixel, which on the pulled-back head is the throat
-                    # at the head/neck junction, and the neck twitched
-                    # once a second.
-                    out.append((x + dx + 1, y + bob + dy, col))
-            elif settling:
-                dx, dy = SETTLE_HEAD if y <= 11 else SETTLE_SHIFT
-            # The wag: the tail swings sideways, and in profile what shows
-            # is the tip crossing onto the flank. Drawn after the rump.
-            if tail == 1 and y == 13 and x == 0:
-                continue
-            # The head is still lying down; the ear is not. A bedded deer's
-            # ears are never lowered and move constantly.
-            if ear and not grazing and y == 6 and x == 14:
-                out.append((x + dx - 1, y + bob + dy - 1, col))   # ear pricks up and back
-            out.append((x + dx, y + bob + dy, col))
-
-    _, tdy = REST_SHIFT if resting else SETTLE_SHIFT if settling else (0, 0)
-    if tail == 1:
-        out.append((2, 13 + bob + tdy, PAL["c"]))
-    # The flag is the alarm signal a deer gives, and the bound is the only
-    # place he gives it. Add to the tail, don't move it, or the rump grows
-    # a gap.
-    elif tail == 2 and not grazing:
-        for x in range(2):
-            out.append((x, 10 + bob + tdy, PAL["c"]))
-            out.append((x, 11 + bob + tdy, PAL["c"]))
-
-    if resting:
-        _folded_legs(out)
-    else:
-        _leg(out, 3, *legs["nr"][:2], PAL["b"], HOOF, lift, top, floor, legs["nr"][2])
-        _leg(out, 13, *legs["nf"][:2], PAL["b"], HOOF, lift, top, floor, legs["nf"][2])
-    return out
+# The roar. Red stags roar in the rut, from late September through October, most
+# of all around dawn and dusk, in bouts of a few roars with the first one the
+# longest. Out of season he keeps it to himself, unless he is poked.
+RUT = ((9, 20), (10, 31))     # first and last day, (month, day)
+RUT_HOURS = (5, 6, 7, 8, 17, 18, 19, 20, 21)
+ROARS = (1, 1, 2, 2, 3, 4, 5)
+ROAR_SECS = (1.0, 1.7)
+PUFF_BEAT = (0.16, 0.24)
 
 
-# ------------------------------------------------------------ characters ----
-# Two characters, one Pet. Everything that is not the drawing -- tips,
-# context, cadence, theme following, the turn-away, idle detection, the
-# roam -- is the Pet, and it never asks which character it is wearing
-# beyond three facts it reads from the character: the canvas size, the
-# gaits it can draw, and how far one frame of its walk travels. The
-# drawing is a `pixels` function with the deer's signature. The deer's is
-# pixels() above, code all the way down; The Dane's is a map, a palette of
-# roles and a pose table, and a third character is the same three things.
+def rutting(when=None):
+    when = when or datetime.datetime.now()
+    return RUT[0] <= (when.month, when.day) <= RUT[1] and when.hour in RUT_HOURS
+
+
+_COAT, _SHADE, _DARK = rgb("a55b2d"), rgb("7f4222"), rgb("38150a")
+_LINE, _LIGHT = rgb("050101"), rgb("ac7a53")
+# The patches, on the standing frame. The bedded head is the standing head
+# twelve rows lower, so the ear serves both.
+STAG_EAR = {(27, 13): None, (28, 13): None, (29, 13): None, (30, 13): _LINE, (28, 14): None,
+            (29, 14): _LINE, (28, 15): _LINE, (29, 15): _SHADE, (30, 15): _COAT,
+            (27, 16): _LINE, (28, 16): _SHADE, (29, 16): _COAT, (30, 16): _SHADE,
+            (27, 17): _LINE, (28, 17): _LINE, (29, 17): _LINE}
+STAG_TAIL = {(6, 27): _DARK, (6, 28): _SHADE, (7, 28): _LIGHT, (6, 29): _LIGHT, (7, 29): _SHADE,
+             (6, 30): _DARK, (7, 30): _DARK}
+STAG_BED = 12
+STAG_BED_TAIL = {(5, 41): _SHADE, (5, 42): _LIGHT, (5, 43): _SHADE}
+STAG_JAW = {(37, 32): _SHADE, (38, 32): _COAT, (39, 32): _COAT, (37, 33): _LINE, (38, 33): _LINE,
+            (39, 33): _LINE, (40, 33): _LINE}
+# His breath on a cold morning, in the theme's text colour: two shapes of it,
+# leaving the open mouth.
+STAG_PUFF = (((44, 14), (45, 13), (45, 14), (46, 13), (46, 14), (47, 13)),
+             ((45, 13), (46, 12), (46, 13), (47, 11), (47, 12), (47, 13), (48, 12), (49, 11)))
+
+
+def pixels(frame, blink, pose="stand", ear=0, tail=0, gait=None, chew=0, doze=0, settle=0):
+    """One frame of the stag. `gait` is None parked, else "walk" or "trot";
+    `settle` is how far down he is while the pose is "settle"; `chew` is the
+    jaw lying down, the nibble grazing, and the breath in a roar."""
+    sheet, patch = unpack("yoru"), {}
+    name = pose
+    if pose == "settle":
+        name = STAG_LIE[min(settle, len(STAG_LIE) - 1)]
+    elif pose == "rest":
+        name = "lie5"
+        if ear:
+            patch.update({(x, y + STAG_BED): c for (x, y), c in STAG_EAR.items()})
+        if tail:
+            patch.update(STAG_BED_TAIL)
+        if chew:
+            patch.update(STAG_JAW)
+    elif gait:
+        name = "%s%d" % (gait, frame % GAIT_FRAMES + 1)
+    elif pose == STAG_GRAZE[-1] and chew:
+        name = STAG_GRAZE[-2]
+    elif pose == STAG_ROAR[-1]:
+        patch.update({q: _blend(PAL["b"], OUTLINE, 0.35) for q in STAG_PUFF[chew]})
+    elif pose not in sheet:
+        name = "stand"                  # mid-swap he stands
+    if name == "stand":
+        if ear:
+            patch.update(STAG_EAR)
+        if tail:
+            patch.update(STAG_TAIL)
+    lid = _SHADE if doze else _COAT
+    shut = blink or doze
+    return painted(sheet[name], {"eye": lid if shut else _LINE,
+                                 "glint": lid if shut else PAL["e"]}, patch)
+
+
+# ---------------------------------------------------------------- The Dane ----
+# Named in honour of Omarchy's creator. Same tone as the deer: ordinary things
+# done with total seriousness. He works at a desk, facing you, and does not
+# roam: a man who wanders out and back reads as pacing.
 #
-# The Dane is named in honour of Omarchy's creator. Same tone as the deer:
-# ordinary things done with total seriousness. Nothing goofy.
-#
-# The map. Each letter is a role, not a colour, so one character map can
-# be worn by any theme. Skin, hair and beard are natural colours and stay
-# put; the clothes, eye and chest mark come from the theme through the
-# same derived tones the deer wears, so one apply_theme() recolours both
-# animals. 48x48, front view, faces the viewer: the source figure, with
-# the chest mark a plain letter O in the theme's accent, a two-pixel
-# stroke with the corners off so it reads as a bold O and not a zero --
-# generic, not the Omarchy frame. He is drawn seated behind a desk (see
-# the scene), so rows 35-47 -- the standing legs and shoes -- are used
-# only for the shins and shoes under the desk, and the figure's hanging
-# forearms (rows 27-33) are shirt and trousers here: seated, his arms
-# are drawn to the desk.
-#
-# A side profile and a quarter-turn frame were drawn from this map and
-# are gone (2026-09-21), with the turn path between them and the
-# mirroring: the scene is front-facing and stationary now, and a desk
-# seen from the side mirrored to face the corner put his back to the
-# room at the cost of the one thing a person at a desk shows, his face.
-# What they had settled, for the record: the profile had one short brow
-# over the one eye, the nose breaking the outline, the beard a band
-# from the chin back and up to under the ear, the hair at collar length
-# at the back; the quarter frame had the far eye's corner, the nose
-# breaking the outline, the O foreshortened to four columns; the turn
-# was side, lid closed, quarter, front, one TURN_SECS a step. All read
-# at 2x and 4x.
-DANE_FRONT = [
-    "................................................",
-    "..................HHHHHHhhhH....................",
-    "................HHHhhhHHHhhhHH..................",
-    "...............HHhhHHHHdHHHHHHH.................",
-    "..............HHhHHHHddHHhhhhhH.................",
-    "..............HhhHHHKKKKKKKKKKH.................",
-    "..............HhHHHHKKKKKKKKKKHH................",
-    "..............HHHdHHKKKKKKKKKKHH................",
-    "..............HHHdHdkKHHKKHHHKHH................",
-    ".............hhHHHHdkKWEKKWEKKHH................",
-    ".............hHHdHHdkKKKKKKKKKHH................",
-    "..............HHdHHdkKKKKKkKKKH.................",
-    "..............hhHHHdkKKKKKKkkKK.................",
-    "..............hHHdHdkKKRRRRRRKH.................",
-    ".............HHHHdHdRRRKKkkkKRHH................",
-    "............hhHHHHHdRRRKKKKKKRHH................",
-    "............hHHdHHHdRRHRRRHRRRHH................",
-    ".............HHdHHHHHRRRHRRRHRHH................",
-    ".............hhHHHHH...kkkkk.HHHh...............",
-    "...............HHH.....kKKKK..HH................",
-    "................HHSSSSSkKKKKSSHH................",
-    "................SSSSSSSSSSSSSSss................",
-    "................FFSSSSSSSSSSSSSs................",
-    "................FFSSSSAAAASSSSSS................",
-    "................FFSSSAAAAAASSSSS................",
-    "................FFSSSAASSAASSSSS................",
-    "................FFSSSAASSAASSSSS................",
-    "................SSSSSAASSAASSSSS................",
-    ".................SSSSAAAAAASSSS.................",
-    ".................SSSSSAAAASSSSS.................",
-    ".................SSSSSSSSSSSSSS.................",
-    ".................SSSSSSSSSSSSSS.................",
-    ".................SSSSSSSSSSSSSS.................",
-    "..................PPPPPPPPPPPP..................",
-    "...................PPPPPPPPPP...................",
-    "...................FFF.PPPP.....................",
-    "...................FFF.PPPP.....................",
-    "...................FFF.PPPP.....................",
-    "...................FFF.PPPP.....................",
-    "...................FFF.PPPP.....................",
-    "...................FFF.PPPP.....................",
-    "...................FFF.PPPP.....................",
-    "...................FFF.PPPP.....................",
-    "...................FFF.PPPP.....................",
-    "...................FFF.PPPP.....................",
-    "...................FFF.PPPP.....................",
-    "..................BBBB.BBBBBB...................",
-    "..................BBBB.BBBBBB...................",
-]
+# An agent that appears to watch the user is the thing to avoid (Swartz), and
+# gaze is what signals watching. So while he works his eyes are down, on the
+# screen. To speak he shuts the laptop and looks up at you: he stops what he is
+# doing to address you. When the bubble clears he opens it and goes back.
+DANE_LID = ("lid1", "lid2", "lid3", "lid4", "lid5", "lid6")
+DANE_VIEWS = ("work",) + DANE_LID + ("closed", "speak")
+DANE_TURN = DANE_VIEWS
+TURN_SECS = 0.12              # a frame of the lid
+DANE_SNOOZE = ("snooze1", "snooze2", "snooze3", "snooze4", "snooze5")   # then "snooze6"
+COFFEE_PATH = tuple("coffee%d" % i for i in range(1, 8))
+BEARD_PATH = tuple("beard%d" % i for i in range(1, 6))
+_SKIN_LID = rgb("c18b71")
+# A finger moving on the beard, over the last frame of BEARD_PATH.
+DANE_STROKE = {(26, 15): rgb("eeb586"), (28, 15): rgb("c18b71")}
+STROKE_BEAT = (0.22, 0.45)
+DANE_IRIS, DANE_WHITE = rgb("00257d"), rgb("e0e3e3")
 
-# The fixed roles, sampled from photographs in daylight: skin from the
-# forehead, its shadow from the far cheek, hair from the side, the
-# beard as hair blended toward skin (stubble, not a grey beard). The two
-# interior tones -- the hair's shadow, the eye's white -- never touch the
-# silhouette and are never nudged.
-DANE_NATURAL = {
-    "K": rgb("d79a85"),   # skin
-    "k": rgb("b27d6c"),   # skin shadow: neck, far arm, under the nose
-    "H": rgb("5e3e2b"),   # hair
-    "h": rgb("8e6644"),   # hair highlight
-    "R": rgb("8a6249"),   # beard
-}
-DANE_INTERIOR = {
-    "d": rgb("452b1e"),   # hair shadow, inside the mass and along the hairline
-    "W": rgb("f2ece6"),   # eye white
-}
-# How close a fixed colour may sit to the theme background before it is
-# nudged. The halo around him is the background, so a colour that matches
-# it has no edge: dark hair on a dark theme, pale skin on a light one.
-# WCAG contrast ratio, since a luminance difference is meaningless in
-# the dark: 1.6 is where the edge went soft on the Tokyo Night sheet,
-# 1.8 is where it was clearly there. The nudge is toward white on a dark
-# background and toward black on a light one, by the least that meets
-# the target, so the colour stays the colour on every theme that lets it.
-NATURAL_MIN, NATURAL_TARGET = 1.6, 1.8
-_natural_cache = {}
+# The Omarchy logo on the back of the lid, four pixels square, centred on it. It
+# takes the accent the way Omarchy's own logo does: five bands from light to
+# dark (omarchy-theme-logo-colors), of which four rows show. As the lid tips
+# over, the rows at the top of it go first.
+LOGO = ("##.#", "#..#", "#..#", "####")
+LOGO_AT = (26, 24)
+LOGO_ROWS = {"work": 4, "lid1": 4, "lid2": 4, "lid3": 3, "lid4": 2}
+LID_GREY = rgb("82868d")
+LOGO_MIN = 1.35               # contrast with the lid, or the row disappears
 
 
 def _contrast(a, b):
@@ -737,431 +633,68 @@ def _contrast(a, b):
     return la / lb if la > lb else lb / la
 
 
-def natural_palette(fixed, bg):
-    """`fixed` nudged away from `bg` where the two would merge."""
-    key = (tuple(sorted(fixed.items())), bg)
-    hit = _natural_cache.get(key)
-    if hit is not None:
-        return hit
-    away = (1, 1, 1) if _lum(bg) < 0.5 else (0, 0, 0)
-    out = {}
-    for k, c in fixed.items():
-        if _contrast(c, bg) < NATURAL_MIN:
-            t = 0.0
-            while _contrast(c, bg) < NATURAL_TARGET and t < 1.0:
-                t += 0.02
-                c = _blend(fixed[k], away, t)
-        out[k] = c
-    _natural_cache[key] = out
+def logo_bands(accent):
+    """A colour for each row of the logo, from Omarchy's own curve, moved off
+    the lid's grey where a theme's accent would melt into it."""
+    h, l, sat = colorsys.rgb_to_hls(*accent)
+    mid = max(0.45, min(0.72, l))
+    lights = (min(0.92, mid + (1 - mid) * 0.62), min(0.84, mid + (1 - mid) * 0.30),
+              mid, max(0.18, mid * 0.38))
+    out = []
+    for li, si in zip(lights, (sat, sat, sat, sat * 0.5)):
+        c = colorsys.hls_to_rgb(h, li, si)
+        away = (1, 1, 1) if _lum(c) >= _lum(LID_GREY) else (0, 0, 0)
+        t = 0.0
+        while _contrast(c, LID_GREY) < LOGO_MIN and t < 1.0:
+            t += 0.05
+            c = _blend(colorsys.hls_to_rgb(h, li, si), away, t)
+        out.append(c)
     return out
-
-
-def dane_palette():
-    """Roles to colours for the current theme. The theme roles are the
-    deer's own derived tones: on Tokyo Night that is exactly the drawing's
-    original palette (shirt a9b1d6, highlight c0caf5, pants 8990af, far
-    limb 676c85, shoes 414868), which is why those were chosen."""
-    pal = dict(natural_palette(DANE_NATURAL, OUTLINE))
-    pal.update(DANE_INTERIOR)
-    pal.update(S=PAL["b"], s=PAL["c"], P=PAL["a"], F=FAR, E=PAL["e"], A=PAL["e"])
-    # The shoes are the hooves' tone, the theme's `muted`, and on three
-    # shipped themes (rose-pine, catppuccin-latte, flexoki-light) that
-    # sits close enough to the background to lose its edge. The deer's
-    # standing hooves have the same exposure and nothing corrects them;
-    # here the shoes get the natural colours' nudge, since a man with no
-    # feet reads worse than a deer with faint hooves.
-    pal["B"] = natural_palette({"B": HOOF}, OUTLINE)["B"]
-    return pal
-
-
-# The scene. He lives at a desk, facing you. The roam, the walk and the
-# ground-sit were drawn and are gone (2026-09-21): wandering out and back
-# is grazing behaviour, right for an animal, and a man doing it read as
-# pacing, or a sentry on patrol -- and a man at a desk has nowhere to
-# walk to. What the walk had settled, for the record: four frames,
-# contact / passing / contact / passing, the lead leg straight with the
-# heel down and the trailing leg bent with the heel up, the legs taking
-# turns so the far leg was in front on every second step, the near arm
-# swinging against the near leg, no body dip; and the sit was on the
-# ground, knees up at 45 degrees, hips on the ground row, through a
-# crouch. Both read at 2x and 4x. Neither is what a person at a desk
-# does, so neither is kept.
-#
-# The turn-away, and why a front view still honours it. Swartz's finding
-# is about an agent that appears to watch the user, and gaze is what
-# signals watching. The deer has no gaze to speak of, so his body does
-# the work: he parks facing the corner and turns to speak. The Dane has
-# eyes, and while he works they are down, on the laptop -- he is not
-# watching you. So the meaningful change is his eyes, not his body: eyes
-# down working, eyes up to speak. The scene does not mirror when he is
-# dragged; dragging moves it.
-#
-# Front view, canvas 56x48. From the back: the chair back, him seated
-# with the desk in front of him -- a tabletop on two slim legs in the far
-# tone, his legs showing beneath, seated and still: the knees coming
-# toward you as two blocks over the lap, the shins and shoes below --
-# the laptop open on the desk facing him, so what shows is the back of
-# the lid, plain, no logo, and the mug beside it. Props take the theme
-# through the same derived tones as his clothes. Speaking, he closes the
-# laptop -- the lid folds down toward him over two frames -- looks up at
-# you, and speaks; when the bubble clears he opens it again and his eyes
-# go back down. Closing the laptop is the point: he stops what he is
-# doing to address you.
-#
-# The states the Pet walks between working and speaking, one TURN_SECS
-# each: the Pet calls them views and the deer has none. "work" is the
-# lid open and the eyes down; "folding" and "closing" are the lid on its
-# way, eyes still down; "speak" is the lid shut and the eyes up.
-#
-# There was one frame of fold, not two, and the lid went seven rows tall
-# to three in a single 150ms step: at 2x that is eight screen pixels of
-# laptop disappearing between two frames, and it read as a cut, not as a
-# lid coming down. Two frames make the fold 7-5-3-1 and every step of it
-# the same size. Watched as motion rather than as a sheet, that is the
-# whole difference between a gesture and an edit.
-DANE_VIEWS = ("work", "folding", "closing", "speak")
-DANE_TURN = DANE_VIEWS
-# Held long enough to be a position the eye lands on. At 0.15 the four
-# frames of the fold ran past in six tenths of a second and read as one
-# blurred move.
-TURN_SECS = 0.20
-# One held frame of an idle action's path in or out (see Idle). Long
-# enough that the frame registers as a position and not as a smear, short
-# enough that the hand is not wading: at 0.10 the mug arrived without
-# ever having been anywhere, and at 0.25 he looked like he was thinking
-# about it.
-IDLE_STEP = 0.18
-# Where the map lands in the scene: (dx, dy), and the last map row drawn
-# for the body -- the desk covers the rest, and the legs are drawn from
-# rows 42-47 of the map where they land.
-DANE_SEAT, DANE_SEAT_ROWS = (4, 4), 34
-# The eyes, and the posture that carries them. Speaking, the map's own:
-# white behind, iris forward, at us. Working, the lids come down over
-# that row in the skin shadow and the iris shows a row lower, looking
-# down at the screen -- and that alone did not read at 2x, the working
-# face looked like the speaking face. So the head tilts down a row, the
-# hair with it, and the brows drop one more onto the lid row, so the
-# eyes are tucked under them. That carries it. (x, y) in map coordinates.
-#
-# No screen glow on his face. It was drawn -- six pixels of the accent
-# on the lower face and beard while the lid was up, shifting by a pixel
-# or two every few seconds as screen light does -- and removed
-# (2026-09-22): on a theme with a green accent it read as a rash, as
-# something going wrong with him, and any coloured light on a face has
-# the same problem at this size. Nothing on his face is ever the accent
-# but the iris. While he works his only motion is the blink; the
-# forearms are still because forearms are, when you type, and the
-# fingers are behind the lid.
-EYES = dict(far=((22, 9), (23, 9)), near=((26, 9), (27, 9)))       # (white, iris) per eye
-HEAD_ROWS, HAIR_ROWS, TILT, BROW_DROP = 19, 22, 1, 1
-BROWS = [(x, 8) for x in range(15, 33) if DANE_FRONT[8][x] == "H"]
-# Props, in scene pixels. Desk: the tabletop and its two legs. Laptop: a
-# lid tall enough to read at 2x, its back to us, on a base one column
-# wider each side; the closing frame is the lid foreshortened, folding
-# away from us toward him; closed, it is a slab. Mug: five wide, six
-# tall, a handle, a row of coffee. Chair back: behind him, what shows of
-# it shows around his hair.
-DESK_TOP, DESK_LEGS = (34, 35, 6, 49), [(36, 47, 7, 8), (36, 47, 47, 48)]
-# The lid stops below his shoulders and is narrower than they are -- a
-# laptop is about three quarters of a man across -- and its rim is a
-# pixel of the far tone: as wide as his shoulders with no rim it read as
-# a dark shirt, not a laptop. The base is the lid's width: a keyboard is
-# no wider than its screen.
-LAPTOP_BASE = (33, 33, 22, 33)
-LAPTOP_LID = dict(work=(26, 32, 22, 33), folding=(28, 32, 22, 33),
-                  closing=(30, 32, 22, 33), speak=(32, 32, 22, 33))
-MUG, MUG_HANDLE, MUG_COFFEE = (28, 33, 40, 44), [(29, 45, 46), (30, 46, 46), (31, 45, 46)], (28, 41, 43)
-CHAIR = (21, 33, 20, 35)
-SEATED_KNEES = [((36, 38, 22, 25), "F"), ((36, 38, 28, 32), "P")]
-# The arms: from the elbows, outside the lid, the forearms angle down
-# and in and go behind it, and the hands with them -- from the front
-# nothing of them shows, and nothing moves. Hands were drawn first as
-# wrists either side of the base and read as floating dots outside the
-# lid; a keyboard is no wider than its screen, so they are behind it.
-# (row, x0, x1) in scene pixels, drawn before the lid, which hides the
-# rest of each band.
-FOREARMS = [([(30, 35, 36), (31, 34, 35), (32, 33, 34)], "K"),
-            ([(30, 20, 21), (31, 21, 22), (32, 21, 22)], "k")]
-# The idle actions. Everything below moves the near forearm and nothing
-# else: the far arm, the head, the eyes, the lid and the mug's own place
-# on the desk are where they were. He is still working, so his eyes stay
-# down through all of it.
-#
-# Coffee. His graze: the thing he does when nothing is happening, and the
-# only reason the scene has a mug. Three held frames in and the same
-# three back out -- the hand out of hiding and onto the mug, the mug up
-# off the desk, twice more on the way up, the mug at his mouth -- because
-# the mug crosses two thirds of the canvas and a mug that arrives at a
-# face in one frame is a teleport, and because putting it back matters as
-# much as lifting it: an interrupted sip reverses along the path rather
-# than blinking the mug home (see Idle). Three positions were tried
-# first and the mug moved eight pixels a frame, which at 2x is sixteen
-# on screen: it read as three places the mug had been, not as a mug
-# going up. Four makes each hop about five, and it travels.
-#
-# The mug is not redrawn, it is carried: (dy, dx) from where it stands,
-# so its body, its handle and the row of coffee move as one thing and
-# cannot drift apart. The hand is drawn after it and the forearm before
-# the laptop, which is what puts the hand in front of the mug and the
-# elbow behind the lid with no clipping code -- below row 26 and left of
-# x 34 the lid simply covers the arm, the same way it covers his hands
-# while he types.
-#
-# At the sip the mug sits over his mouth and the near half of his beard.
-# It was drawn off to the side first, at his cheek, to keep the face
-# clear: that read as a man holding a mug up beside his head, not
-# drinking from it. A mug at the mouth covers the mouth; that is what
-# the gesture is. Nothing of it is the accent -- the body is the belly
-# tone, the coffee the far tone -- so the rule about his face holds.
-COFFEE_PATH = ("reach", "lift", "carry", "sip")
-# The beard stroke. The thinking gesture, and rarer than the coffee by
-# about four to one: it is punctuation, and a man who strokes his beard
-# every couple of minutes is not thinking, he is twitching. Two frames,
-# since the hand travels half as far as the mug does and has nothing to
-# carry.
-BEARD_PATH = ("raise", "beard")
-# (dy, dx) the mug is carried in each held frame. At the reach it has not
-# left the desk yet; what has moved is the arm.
-# The hops are even in height and near enough in width, and each one is
-# placed so the mug's edge never lands beside a pixel of its own tone:
-# the mug is the belly tone and so is the highlight down his side, and at
-# (-3, -4) the two touched and became one pale shape with the laptop in
-# it. Same rule as the deer's legs, same reason.
-MUG_CARRY = {"reach": (0, 0), "lift": (-3, -3), "carry": (-6, -8), "sip": (-9, -13)}
-# Tipped to his mouth, so the surface of the coffee is not what you see.
-MUG_TIPPED = ("sip",)
-# The hand, in the mug's own coordinates, so it is carried exactly as the
-# handle is and grips the same part of the mug in every frame. It is the
-# handle it has hold of -- the handle faces his side of the desk, which is
-# the side the arm comes from -- and a hand on a handle covers it.
-MUG_HAND = [(29, 44, 46), (30, 44, 46), (31, 44, 46)]
-# The near forearm, by pose: the part behind the lid is drawn anyway and
-# covered, so each band is the whole arm from the elbow out.
-# The near forearm, by pose, elbow end first. The part behind the lid is
-# drawn anyway and covered -- and so is the part behind the mug, which is
-# what puts the forearm at the mug and the hand on the far side of it.
-IDLE_ARM = {
-    "reach": [(30, 35, 40), (31, 36, 41)],
-    "lift":  [(30, 35, 38), (31, 34, 37), (32, 34, 35)],
-    "carry": [(28, 34, 36), (29, 34, 36), (30, 34, 35), (31, 34, 35),
-              (32, 34, 35)],
-    "sip":   [(23, 32, 34), (24, 32, 34), (25, 32, 35), (26, 33, 35),
-              (27, 33, 35), (28, 34, 35), (29, 34, 35), (30, 34, 35),
-              (31, 34, 35), (32, 34, 35)],
-    "raise": [(26, 33, 35), (27, 33, 35), (28, 34, 35), (29, 34, 35),
-              (30, 34, 35), (31, 34, 35), (32, 34, 35)],
-    "beard": [(23, 32, 34), (24, 31, 34), (25, 32, 35), (26, 33, 35),
-              (27, 33, 35), (28, 34, 35), (29, 34, 35), (30, 34, 35),
-              (31, 34, 35), (32, 34, 35)],
-}
-# The hand on the frames that have no mug in it: the beard stroke, where
-# it is simply the end of the arm.
-#
-# It sits at the jaw, not on the front of the chin, and that is the whole
-# of what makes the gesture legible. A hand is skin and so is a face:
-# drawn across the chin it touched the skin of his lower face along four
-# pixels and the two became one shape -- a man with half a beard, not a
-# man with a hand on it. At the jaw it is bounded by the beard on one
-# side and the hair on the other, both of them browns, and it reads as a
-# hand. Dropped to the throat instead it read as a hand at his collar.
-IDLE_HAND = {
-    "raise": [(24, 32, 34), (25, 32, 34)],
-    "beard": [(20, 31, 34), (21, 31, 34), (22, 31, 34)],
-}
-# Head down on folded arms, for snooze and away: the laptop closed, the
-# arms crossed on the desk in front of it, the head on the arms -- the
-# top of it to you, a little forehead showing under the fringe. Nothing
-# of the eyes, so the deer's doze cycle has nothing to shut: it runs,
-# and shows nothing. The settle frame between is the head four rows
-# down with the arms coming onto the desk; a translation, not a nod, and
-# at one DANE_SETTLE_SECS it reads as going down.
-HEAD_DOWN = [(23, 24, 31), (24, 22, 33), (25, 21, 34), (26, 21, 34), (27, 21, 34), (28, 21, 34),
-             (29, 22, 33), (30, 23, 32)]                               # (row, x0, x1) of hair
-HEAD_DOWN_HIGHLIGHT, HEAD_DOWN_FACE = [(24, 25, 28), (25, 30, 32), (27, 22, 23)], [(31, 24, 31)]
-ARMS_FOLDED = [((30, 31, 18, 38), "k"), ((31, 33, 16, 40), "K")]       # far under, near over
-HEAD_DOWN_BODY_FROM = 20                                               # map row: shoulders, no head
-# Named for him, not SETTLE_*: the deer has a SETTLE_HEAD of his own, a
-# few hundred lines up, and a second one here quietly replaced it and
-# moved his resting head two pixels. One file, one namespace.
-DANE_SETTLE_HEAD, DANE_SETTLE_ARMS = (0, 4), [((30, 32, 15, 41), "K")]
-# The settle moves him down four rows, but only the part of him that is
-# above the desk: a man leaning onto a desk moves his shoulders, not his
-# hips, and the lap and knees under the tabletop stay where they were.
-# It used to shift all of him, and four rows was exactly enough to walk
-# the bottom of the O on his chest out from behind the desk and leave two
-# pixels of the accent sitting under the table between his knees. From
-# this map row down he is behind the desk and does not move.
-DANE_SETTLE_LAP = 28
-# His settle frame is held longer than the deer's 150ms. The deer's
-# settle is a small move -- the same animal, five rows down -- and 150ms
-# is plenty for it. This one is the front view on its way to being the
-# top of a head, and at 150ms the eye did not get to it before it was
-# gone: what you saw was the man, then a shape on the desk.
-DANE_SETTLE_SECS = 0.26
-
-
-def _rect(out, y0, y1, x0, x1, col):
-    for y in range(y0, y1 + 1):
-        for x in range(x0, x1 + 1):
-            out.append((x, y, col))
-
-
-def _dane_man(out, pal, gaze, blink, doze, rows_to=DANE_SEAT_ROWS, shift=(0, 0), rows_from=0):
-    dx, dy = DANE_SEAT[0] + shift[0], DANE_SEAT[1] + shift[1]
-    down = {}
-    if gaze == "down":
-        for white, iris in EYES.values():
-            down[white] = "k"; down[iris] = "k"
-            down[(iris[0], iris[1] + 1)] = "E"
-        for p in BROWS:
-            down[p] = "K"                  # the brow leaves its row...
-        for x, y in BROWS:
-            down[(x, y + BROW_DROP)] = "H"  # ...and lands on the lids
-    tilt = TILT if gaze == "down" else 0
-    for y, row in enumerate(DANE_FRONT[:rows_to + 1]):
-        if y < rows_from:
-            continue
-        for x, ch in enumerate(row):
-            ch = down.get((x, y), ch)
-            if ch == ".":
-                continue
-            col = pal[ch]
-            if ch in "EW" and (blink or doze):
-                col = pal["k"] if doze else pal["K"]
-            ty = tilt if y <= HEAD_ROWS or (y <= HAIR_ROWS and ch in "Hhd") else 0
-            out.append((x + dx, y + dy + ty, col))
-
-
-def _dane_legs(out, pal):
-    for (y0, y1, x0, x1), role in SEATED_KNEES:
-        _rect(out, y0, y1, x0, x1, pal[role])
-    dx = DANE_SEAT[0]
-    for y in range(39, 48):
-        for x, ch in enumerate(DANE_FRONT[y]):
-            if ch != ".":
-                out.append((x + dx, y, pal[ch]))
-
-
-def _dane_desk(out, pal, lid, pose="stand"):
-    _rect(out, *DESK_TOP, pal["P"])
-    for leg in DESK_LEGS:
-        _rect(out, *leg, pal["F"])
-    # The mug goes on before the laptop does, so the laptop covers it where
-    # the two meet -- carried up past the lid it passes behind it, the
-    # same way his chest does. Drawn after, four pixels of mug sat on the
-    # lid's top corner and the mug was in front of a screen it is behind.
-    dy, dx = MUG_CARRY.get(pose, (0, 0))
-    my0, my1, mx0, mx1 = MUG
-    _rect(out, my0 + dy, my1 + dy, mx0 + dx, mx1 + dx, pal["s"])
-    for y, x0, x1 in MUG_HANDLE:
-        _rect(out, y + dy, y + dy, x0 + dx, x1 + dx, pal["s"])
-    if pose not in MUG_TIPPED:
-        _rect(out, MUG_COFFEE[0] + dy, MUG_COFFEE[0] + dy,
-              MUG_COFFEE[1] + dx, MUG_COFFEE[2] + dx, pal["F"])
-    for y, x0, x1 in (MUG_HAND if pose in MUG_CARRY else ()):
-        _rect(out, y + dy, y + dy, x0 + dx, x1 + dx, pal["K"])   # holding it, not behind it
-    for y, x0, x1 in IDLE_HAND.get(pose, ()):
-        _rect(out, y, y, x0, x1, pal["K"])
-    _rect(out, *LAPTOP_BASE, pal["F"])
-    y0, y1, x0, x1 = LAPTOP_LID[lid]
-    _rect(out, y0, y1, x0, x1, pal["F"])                # the rim...
-    if y1 - y0 >= 2:
-        _rect(out, y0 + 1, y1, x0 + 1, x1 - 1, pal["B"])   # ...around the lid's back
-
-
-def _dane_arms(out, pal, pose="stand"):
-    """Both forearms. The far one never moves; the near one is at the keys
-    unless an idle action has it somewhere else."""
-    near = IDLE_ARM.get(pose)
-    for band, role in FOREARMS:
-        if near is not None and role == "K":
-            band = near
-        for y, x0, x1 in band:
-            _rect(out, y, y, x0, x1, pal[role])
-
-
-def _dane_head_down(out, pal, blink, settling):
-    if settling:
-        _dane_man(out, pal, "down", blink, 0, rows_to=DANE_SETTLE_LAP - 1,
-                  shift=DANE_SETTLE_HEAD)
-        _dane_man(out, pal, "down", blink, 0, rows_from=DANE_SETTLE_LAP)
-        for (y0, y1, x0, x1), role in DANE_SETTLE_ARMS:
-            _rect(out, y0, y1, x0, x1, pal[role])
-        return
-    _dane_man(out, pal, "down", blink, 0, rows_from=HEAD_DOWN_BODY_FROM)
-    for (y0, y1, x0, x1), role in ARMS_FOLDED:
-        _rect(out, y0, y1, x0, x1, pal[role])
-    for y, x0, x1 in HEAD_DOWN:
-        _rect(out, y, y, x0, x1, pal["H"])
-    for y, x0, x1 in HEAD_DOWN_HIGHLIGHT:
-        _rect(out, y, y, x0, x1, pal["h"])
-    for y, x0, x1 in HEAD_DOWN_FACE:
-        _rect(out, y, y, x0, x1, pal["k"])
 
 
 def dane_pixels(frame, blink, pose="stand", ear=0, tail=0, gait=None, chew=0, doze=0,
-                view="work", tic=0):
-    """One frame of The Dane. The deer's signature plus `view` (work,
-    closing, speak), so draw_sprite and the audit call either without
-    knowing which. Ear, tail, chew and tic are the deer's and other
-    characters' tics and do nothing here; blink and doze close the eyes.
-    Drawn back to front, later pixels over earlier, as draw_sprite paints
-    them."""
-    pal = dane_palette()
-    out = []
-    resting = pose in ("rest", "settle")
-    # Shut while his head is down, and shut while he is changing: he closes
-    # the laptop before he becomes a deer and opens it when he comes back,
-    # so he transforms as himself rather than mid-typing. "speak" is the
-    # only shut lid the views have and it looks up at you, which is why
-    # this is a pose and not a fifth view -- the eyes stay down.
-    lid = "speak" if resting or pose == "morph" else view
-    y0, y1, x0, x1 = CHAIR
-    _rect(out, y0 + 1, y1, x0, x1, pal["B"])
-    _rect(out, y0, y0, x0 + 1, x1 - 1, pal["B"])
-    if resting:
-        _dane_head_down(out, pal, blink, pose == "settle")
-    else:
-        # Eyes up only to speak, and changing is not speaking: without the
-        # pose test a swap asked for mid-sentence would draw him looking
-        # at you all the way through it.
-        _dane_man(out, pal, "up" if view == "speak" and pose != "morph" else "down",
-                  blink, doze)
-        _dane_arms(out, pal, pose)
-    _dane_legs(out, pal)
-    _dane_desk(out, pal, lid, pose)
-    return out
+                settle=0, view="work"):
+    """One frame of The Dane: the deer's signature plus `view`, the state of
+    the laptop. Ear, tail and gait are the deer's and do nothing here. `chew`
+    is the finger moving on his beard."""
+    sheet = unpack("dane")
+    name, patch = pose, {}
+    if pose == "settle":
+        name = DANE_SNOOZE[min(settle, len(DANE_SNOOZE) - 1)]
+    elif pose == "rest":
+        name = "snooze6"
+    elif pose == "morph":
+        name = "closed"                 # he shuts the laptop before he changes
+    elif pose not in sheet:
+        name = view if view in sheet else "work"
+    if pose == BEARD_PATH[-1] and chew:
+        patch.update(DANE_STROKE)
+    # His laptop is open and whole in both idle actions.
+    rows = LOGO_ROWS.get(name, 4 if pose in COFFEE_PATH + BEARD_PATH else 0)
+    for y, colour in enumerate(logo_bands(PAL["e"])[:rows]):
+        for x, ch in enumerate(LOGO[y]):
+            if ch == "#":
+                patch[LOGO_AT[0] + x, LOGO_AT[1] + y] = colour
+    return painted(sheet[name], {"iris": _SKIN_LID if blink else DANE_IRIS,
+                                 "white": _SKIN_LID if blink else DANE_WHITE}, patch)
 
 
 # ------------------------------------------------------------- the swap ----
 # The deer is The Dane's spirit animal, and the swap should say so: not one
 # sprite exchanged for another but one of them becoming the other.
 #
-# It used to go through the settle frame, the same held frame he uses to lie
-# down, and a held frame between two different drawings is a cut with a
-# pause in it. This is a dissolve instead. Every sprite pixel of a character
-# has a fixed turn in [0, 1), a hash of its own coordinates; over the
-# transition a threshold sweeps from 0 to 1, the one leaving keeps the
-# pixels whose turn has not come, and the one arriving shows the pixels
-# whose turn has passed. Nothing is ever blended: a pixel is drawn or it is
-# not, which is the only way this stays pixel art. A soft cross-fade at this
-# size looks like a photograph of a sprite.
+# It is a dissolve. Every sprite pixel of a character has a fixed turn in
+# [0, 1), a hash of its own coordinates; over the transition a threshold sweeps
+# from 0 to 1, the one leaving keeps the pixels whose turn has not come, and the
+# one arriving shows the pixels whose turn has passed. Nothing is ever blended:
+# a pixel is drawn or it is not, which is the only way this stays pixel art.
+# They share the ground line and a centre, so nothing moves when it finishes.
 #
-# The two of them have different canvases and different pixel sizes and that
-# is deliberately not reconciled. Each dissolves on its own grid, so the
-# deer leaves in four-pixel blocks and The Dane arrives in two-pixel ones,
-# and what you watch is one density turning into the other. They are
-# anchored where swap() leaves them -- the ground line, and the left edge --
-# so nothing moves when the dissolve finishes.
-#
-# The arriving character eases in and the leaving one does not. They are not
-# the same weight: The Dane is 1185 pixels and the deer 206, so on a
-# straight ramp a quarter of The Dane is already a head and a desk while the
-# deer is still all there, and it reads as something appearing behind him
-# rather than as him changing. Smoothstep holds the arrival back through the
-# first third and still lands it in the last frame, with no clump of pixels
-# popping in at the end. Both were drawn and watched; a ramp squared instead
-# opened a hole in the middle where neither of them was there.
+# The arriving character eases in and the leaving one does not. The Dane is the
+# heavier drawing, and on a straight ramp he is already a head and a desk while
+# the deer is still all there: something appearing behind him rather than him
+# changing. Smoothstep holds the arrival back through the first third and still
+# lands it in the last frame.
 MORPH_SECS = 0.45
 # Two salts, so the two do not take their turns in the same order. With one,
 # the same corners empty and fill together and the mix reads as a wipe.
@@ -1186,57 +719,49 @@ def morph_keep(pts, p, leaving):
 
 
 class Idle:
-    """One idle action: the pose he holds, the path of held frames he goes
-    into it and comes back out through -- IDLE_STEP each, the last of them
-    the held pose itself -- how often it comes and how long he holds it.
+    """One idle action: the path of frames he goes into it and comes back out
+    through -- IDLE_STEP each, the last of them held -- how often it comes and
+    how long he holds it.
 
-    The deer's graze is one frame: his head is down or it is up, and the
-    Pet has always flipped straight to it. The Dane's coffee is three --
-    the hand out to the mug, the mug up off the desk, the mug at his
-    mouth -- because a mug that arrives at a face in one frame is a
-    teleport, and the same going back. A path of one keeps the deer's old
-    behaviour exactly.
+    Each action carries its own clock, which is the whole of what makes one
+    rarer than another: The Dane's hand goes to his beard about a quarter as
+    often as to his coffee, and both are far rarer than the stag's graze. He
+    works; an office worker who fidgets every twenty seconds reads as a
+    screensaver.
 
-    Each action carries its own clock, which is the whole of what makes
-    one rarer than another: The Dane's beard stroke comes about a
-    quarter as often as his coffee, and both are far rarer than the
-    deer's graze. He works; stillness at work reads as focus, and an
-    office worker who fidgets every twenty seconds reads as a screensaver."""
+    `beat` is the small motion inside the held frame, a range for how long
+    each half of it lasts: the nibble, the breath. `when` says whether it is
+    the time for it at all. `bouts` is how many times he does it in one go,
+    drawn from a list, his head dipping back down the path in between."""
 
-    def __init__(self, pose, every, secs, path=None):
-        self.pose = pose
-        self.path = tuple(path or (pose,))
+    def __init__(self, path, every, secs, beat=None, when=None, bouts=(1,)):
+        self.path = tuple(path)
+        self.pose = self.path[-1]
         self.every, self.secs = every, secs
+        self.beat, self.when, self.bouts = beat, when, bouts
 
 
 class Character:
     """What the Pet reads from a character: its name for state.json, the
-    label the bubble shows, its drawing, its canvas in sprite pixels and
-    the screen pixels each of those takes (--scale overrides it for every
-    character); whether it roams at all and whether it mirrors to face
-    the way the Pet faces, the gaits it can draw, how far
-    one frame of its walk travels in sprite pixels and its walking pace
-    as a range in body heights a second (the deer's 46-72 px/s at 96px
-    tall is 0.48-0.75); the deer's tics it uses ("tic" is a character's
-    own idle motion, driven by the Pet at `tic_every`); its views and the
-    path the Pet walks between them to speak, one TURN_SECS a step; and
-    its idle actions -- the deer's graze, The Dane's coffee and beard
-    stroke -- as Idles, each with a cadence and a path of its own; and
-    how long its one settle frame is held, which is how far a character
-    has to travel between standing and down: the deer drops five rows
-    and pulls his head back, The Dane leaves the front view entirely and
-    ends up as the top of a head on a pair of arms."""
+    label the bubble shows, its drawing, its canvas in sprite pixels and the
+    screen pixels each of those takes (--scale overrides it for both); whether
+    it roams and whether it mirrors to face the way the Pet faces; the gaits it
+    has, how far one frame of its walk travels in sprite pixels, and its
+    walking pace as a range in body heights a second; the small motions it has;
+    its views and the path between them, for a character that does something
+    before he speaks; its idle actions; and how many frames it takes to lie
+    down, each held `settle_secs`."""
 
     def __init__(self, name, label, pixels, size, scale, gaits, walk_step, pace,
-                 roams=True, mirrors=True, tics=(), tic_every=(0.25, 0.5), views=(),
-                 turn=(), idles=(), settle_secs=SETTLE_SECS):
+                 roams=True, mirrors=True, tics=(), views=(), turn=(), idles=(),
+                 settle=1, settle_secs=SETTLE_SECS):
         self.name, self.label, self.pixels = name, label, pixels
         self.w, self.h, self.scale = size[0], size[1], scale
         self.roams, self.mirrors = roams, mirrors
         self.gaits, self.walk_step, self.pace = gaits, walk_step, pace
-        self.tics, self.tic_every, self.views, self.turn = tics, tic_every, views, turn
+        self.tics, self.views, self.turn = tics, views, turn
         self.idles = idles
-        self.settle_secs = settle_secs
+        self.settle, self.settle_secs = settle, settle_secs
         self._middle = None
 
     def own_view(self, want=None):
@@ -1256,13 +781,9 @@ class Character:
         pixels from the left edge -- the mean of every pixel it puts down
         standing still.
 
-        A canvas is not a character. The deer fills his: 24 wide, ink from
-        0 to 23, weight at 11.6. The Dane's canvas is 56 wide and his desk
-        only occupies 6 to 49, so his weight is at 28.0 -- and at 2px
-        against the deer's 4px that is 56 screen pixels from the left edge
-        against the deer's 46. Line the two canvases up by their left edges
-        and the visible mass jumps ten pixels sideways, which is what the
-        swap used to do. Line them up by this instead and it does not.
+        A canvas is not a character: neither of them fills his evenly. Line the
+        two up by their left edges for the swap and the visible mass jumps
+        sideways; line them up by this and it does not.
 
         Measured once, from the standing frame, and kept: an idle action or
         a lowered head moves the weight a little and the anchor must not
@@ -1275,27 +796,24 @@ class Character:
 
 
 SPRITES = {
-    "yoru": Character("yoru", "Yoru", pixels, (SW, SH), 4, ("walk", "bound"),
-                      WALK_STEP, (46 / 96, 72 / 96), tics=("ear", "tail", "chew"),
-                      idles=(Idle("graze", every=(25, 70), secs=(4, 11)),)),
-    # He does not roam and does not mirror: a man at a desk has nowhere
-    # to walk to, and the desk faces you (see the scene). No tic: working,
-    # his only motion is the blink, and his two idle actions are minutes
-    # apart (see COFFEE and BEARD for what each is and why it is as rare
-    # as it is).
-    "dane": Character("dane", "The Dane", dane_pixels, (56, 48), 2, (),
-                      WALK_STEP, (46 / 96, 72 / 96), roams=False, mirrors=False,
+    "yoru": Character("yoru", "Yoru", pixels, SHEETS["yoru"]["size"], 2, ("walk", "trot"),
+                      WALK_STEP, (30 / 92, 42 / 92), tics=("ear", "tail", "cud"),
+                      idles=(Idle(STAG_GRAZE, every=(25, 70), secs=(4, 11), beat=NIBBLE),
+                             Idle(STAG_ROAR, every=(420, 1200), secs=ROAR_SECS,
+                                  beat=PUFF_BEAT, when=rutting, bouts=ROARS)),
+                      settle=len(STAG_LIE)),
+    "dane": Character("dane", "The Dane", dane_pixels, SHEETS["dane"]["size"], 2, (),
+                      WALK_STEP, (30 / 92, 42 / 92), roams=False, mirrors=False,
                       views=DANE_VIEWS, turn=DANE_TURN,
-                      idles=(Idle("sip", every=(150, 400), secs=(1.8, 2.8),
-                                  path=COFFEE_PATH),
-                             Idle("beard", every=(700, 1600), secs=(1.0, 1.6),
-                                  path=BEARD_PATH)),
-                      settle_secs=DANE_SETTLE_SECS),
+                      idles=(Idle(COFFEE_PATH, every=(150, 400), secs=(1.0, 1.6)),
+                             Idle(BEARD_PATH, every=(700, 1600), secs=(1.4, 2.4),
+                                  beat=STROKE_BEAT)),
+                      settle=len(DANE_SNOOZE)),
 }
 DEFAULT_SPRITE = "yoru"
 
 # The swap: SIGUSR2, the way hiding is SIGUSR1. The signal only asks; the
-# Pet does the change on its next step, through the settle frame, so it
+# Pet does the change on its next step, through the dissolve, so it
 # can never land in the middle of a frame or skip the one frame the user
 # is watching for.
 _on_swap = []
@@ -2226,8 +1744,7 @@ class Pet:
 
         # Which character he is. The Pet is the same either way; the
         # drawing, the canvas and the gaits are read from this. A swap
-        # asked for by SIGUSR2 waits here until step() takes it through
-        # the settle frame.
+        # asked for by SIGUSR2 waits here until step() dissolves him.
         self.character = SPRITES[getattr(opts, "sprite", None) or DEFAULT_SPRITE]
         self.swap_to = None
         # Mid-swap: the character he is turning into, and what the dissolve
@@ -2236,13 +1753,9 @@ class Pet:
         self.morph_for = 0.0
         # Which way he faces, for a character with views: side by default,
         # front while he speaks, the steps of the character's turn path
-        # held TURN_SECS each between. And the character's own idle
-        # motion -- The Dane's typing hand -- a bit the Pet flips on its
-        # own jittered clock while he is parked and idle.
+        # held TURN_SECS each between.
         self.view = self.character.turn[0] if self.character.turn else "side"
         self.turn_for = 0.0
-        self.tic = 0
-        self.next_tic = 0.0
 
         self.tips = tips
         self.seen = load_seen()
@@ -2290,15 +1803,20 @@ class Pet:
         self.idle_step = -1
         self.idle_hold = 0.0
         self.idle_for = 0.0
+        self.idle_bouts = 0
+        self.idle_dip = False
+        self.roar_due = False
         self.next_idle = self.fresh_idles()
-        # The frame between standing and lying: where it is going, how
-        # long it has left, and whether something (a walk) needs him up
-        # regardless of the snooze that would keep him down.
+        # Between standing and lying: where he is going, which frame of it
+        # he is on, how long that has left, and whether something (a walk)
+        # needs him up regardless of the snooze that would keep him down.
         self.settle_to = "stand"
+        self.settle_at = 0
         self.settle_for = 0.0
         self.rouse = False
-        # Cud: chin out or not, time to its next move, and moves left in
-        # the bout (0 between bouts).
+        # The jaw: down or up, time to its next move, and moves left in the
+        # bout (0 between bouts). Grazing and roaring borrow it for the small
+        # motion inside their held frame.
         self.chew = 0
         self.next_chew = 0.0
         self.chews_left = 0
@@ -2308,11 +1826,7 @@ class Pet:
         self.was_resting = False
         self.ear = 0.0
         self.next_ear = random.uniform(4, 12)
-        # The tail says two things. The wag -- casual, side to side -- is
-        # the all-clear, and it is what an idle deer does; `tail` times it.
-        # The flag is the alarm: danger is here, and a fleeing deer keeps
-        # it up for the whole flight, so it is simply the bound, for as
-        # long as the bound lasts. tail_frame() says which is drawn.
+        # A swish of the tail. A red deer has no white flag to raise.
         self.tail = 0.0
         self.next_tail = random.uniform(8, 20)
         self.next_talk = random.uniform(20, 40)
@@ -2393,23 +1907,27 @@ class Pet:
         return self.idle is not None
 
     def drop_idle(self):
-        """Ask whatever idle action is running to come back out. One held
-        frame deep -- the deer's graze, always -- it is simply over, which
-        is what the graze has always done when he has something to say;
-        deeper in, step() walks him back out along the path a frame at a
-        time, so the mug goes back on the desk rather than vanishing."""
+        """Ask whatever idle action is running to come back out. step() walks
+        him back along the path a frame at a time, so the mug goes back on
+        the desk rather than vanishing; a frame deep or less, it is over."""
         if self.idle is None:
             return
-        self.idle_for = 0.0
+        self.idle_for, self.idle_bouts, self.idle_dip = 0.0, 0, False
         if self.idle_step <= 0:
             self.idle, self.idle_step, self.idle_hold = None, -1, 0.0
             if self.pose not in ("rest", "settle"):
                 self.pose = "stand"
 
     # -- the swap ---------------------------------------------------------
+    def request_roar(self):
+        """Poked enough times, he roars, in season or out of it: once, as soon
+        as he has finished what he was saying."""
+        if any(a.path == STAG_ROAR for a in self.character.idles) and not self.still:
+            self.roar_due = True
+
     def request_swap(self, name=None):
         """Ask for the next character (or `name`). Taken in step(), through
-        the settle frame; asked twice before that, the second ask wins."""
+        the dissolve; asked twice before that, the second ask wins."""
         order = list(SPRITES)
         if name is None:
             name = order[(order.index(self.character.name) + 1) % len(order)]
@@ -2431,7 +1949,7 @@ class Pet:
         where their weight sits across it, so the weight stays put and the
         canvas edge moves (see Character.middle). Holding the edge instead
         slid the visible mass ten pixels sideways every swap."""
-        was, was_h, was_mid = self.character, self.h, self.middle_of(self.character)
+        was_h, was_mid = self.h, self.middle_of(self.character)
         self.character = into or SPRITES[self.swap_to]
         if self.swap_to == self.character.name:
             self.swap_to = None
@@ -2441,6 +1959,7 @@ class Pet:
         turn = self.character.turn
         self.view = turn[max(0, len(turn) - 2)] if turn else "side"
         self.turn_for = TURN_SECS
+        self.roar_due = False
         # A deer's graze is not a man's coffee: the clocks start again on
         # the character he has become, and nothing is mid-path.
         self.idle, self.idle_step, self.idle_hold, self.idle_for = None, -1, 0.0, 0.0
@@ -2469,6 +1988,10 @@ class Pet:
         saved = load_home()
         if saved:
             self.home_x, self.home_y = saved
+            # What was saved is the top of him, and what should stay put is his
+            # feet: he may have been another character, or from before 1.3.0,
+            # when both of them stood 96 pixels tall.
+            self.home_y += read_state().get("h", 96) - self.h
         else:
             # The bottom of the surface is the ground: hooves land on the
             # sprite's last row, so that row sits on the screen edge (or on
@@ -2637,7 +2160,7 @@ class Pet:
 
     def say(self, head, text, secs, now):
         # Head up before he says anything. Off the ground too, but that
-        # goes through the settle frame in step(): text is set here, and
+        # goes through the settle frames in step(): text is set here, and
         # a deer with something to say is never one who wants to lie down.
         # Mid-coffee he puts the mug down first, one frame at a time,
         # because step() sees the text and reverses the path.
@@ -2747,9 +2270,9 @@ class Pet:
         # on --still: it is a pose, not a movement. Hidden he is never
         # stepped at all, so hidden he never lies down either.
         #
-        # Both ways go through one held frame, the settle, or the change is
-        # a teleport. Its destination can flip mid-hold (a tap that
-        # wakes him right after the snooze) and it simply lands on the new one.
+        # Both ways go through the same frames, a step at a time. Where he is
+        # going can flip part way (a tap that wakes him right after the
+        # snooze) and he simply turns round from wherever he has got to.
         # He waits for the laptop to be shut before he goes down, which is
         # what the `view` test is: a character with no views is never held
         # up by it.
@@ -2768,8 +2291,12 @@ class Pet:
             self.settle_to = want
             self.settle_for -= dt
             if self.settle_for <= 0:
-                self.pose = want
-                if want == "stand":
+                self.settle_at += 1 if want == "rest" else -1
+                self.settle_for = self.character.settle_secs
+                if self.settle_at >= self.character.settle:
+                    self.pose = "rest"
+                elif self.settle_at < 0:
+                    self.pose = "stand"
                     # Coming up, the view he lands in gets a full turn of
                     # its own before the lid starts opening: he sits up,
                     # and then he opens the laptop. Only coming up -- give
@@ -2777,13 +2304,14 @@ class Pet:
                     # waiting on restarts the moment he reaches the floor,
                     # and he sits up and lies down for ever.
                     self.turn_for = TURN_SECS
-                if self.swap_to:
-                    self.swap(width, height)
         elif want == "rest" and self.pose != "rest":
-            self.pose, self.settle_to, self.settle_for = "settle", "rest", self.character.settle_secs
+            self.pose, self.settle_to, self.settle_at = "settle", "rest", 0
+            self.settle_for = self.character.settle_secs
             self.drop_idle()
         elif want == "stand" and self.pose == "rest":
-            self.pose, self.settle_to, self.settle_for = "settle", "stand", self.character.settle_secs
+            self.pose, self.settle_to = "settle", "stand"
+            self.settle_at = self.character.settle - 1
+            self.settle_for = self.character.settle_secs
         # And the dissolve starts once he is standing, done with whatever
         # he was doing, and -- if he has a laptop -- has shut it. Mid-walk,
         # mid-drag or mid-graze it simply waits; nothing about the swap is
@@ -2836,9 +2364,15 @@ class Pet:
         # shut and picks the bout back up when it opens. The rhythm is
         # regular inside a bout and the bouts are not, so he never looks
         # like a metronome.
-        if resting and self.doze:
+        held = self.idle is not None and self.idle_step == len(self.idle.path) - 1
+        if held and self.idle.beat:
+            self.next_chew -= dt
+            if self.next_chew <= 0:
+                self.chew = 1 - self.chew
+                self.next_chew = random.uniform(*self.idle.beat)
+        elif resting and self.doze:
             self.chew = 0
-        elif resting:
+        elif resting and "cud" in self.character.tics:
             self.next_chew -= dt
             if self.next_chew <= 0:
                 if self.chews_left > 0:
@@ -2869,12 +2403,9 @@ class Pet:
         # due while another is out simply waits for its next turn rather
         # than queueing, so two of them can never stack up into a routine.
         #
-        # Getting in and out is a path of held frames, IDLE_STEP each (see
-        # Idle). Anything that wants him back reverses it from wherever he
-        # is -- it does not cut -- which is the whole reason the mug ever
-        # gets put down. A one-frame path, which is all the deer's graze
-        # is, goes in and comes out in the frame it is asked to, exactly
-        # as the graze always did.
+        # Getting in and out is a path of frames, IDLE_STEP each (see Idle).
+        # Anything that wants him back reverses it from wherever he is -- it
+        # does not cut -- which is the whole reason the mug ever gets put down.
         if self.pose not in ("rest", "settle", "morph"):
             free = (self.mode == "home" and not self.text and self.pause <= 0
                     and not self.still and not self.snoozing(now)
@@ -2884,14 +2415,25 @@ class Pet:
                     self.next_idle[i] -= dt
                     if self.next_idle[i] <= 0:
                         self.next_idle[i] = random.uniform(*act.every)
-                        if self.idle is None:
-                            self.idle, self.idle_step, self.idle_hold = act, -1, 0.0
-                            self.idle_for = random.uniform(*act.secs)
+                        if self.idle is None and (act.when is None or act.when()):
+                            self.begin_idle(act, random.choice(act.bouts))
+                if self.roar_due and self.idle is None:
+                    self.roar_due = False
+                    self.begin_idle(next(a for a in self.character.idles
+                                         if a.path == STAG_ROAR), 1)
             if self.idle is not None:
                 top = len(self.idle.path) - 1
                 if self.idle_step == top and free:
                     self.idle_for -= dt
-                want_step = top if (free and self.idle_for > 0) else -1
+                if self.idle_step == top and self.idle_for <= 0 and self.idle_bouts > 1:
+                    # Another: the head comes down the path and back up.
+                    self.idle_bouts -= 1
+                    self.idle_dip = True
+                    self.idle_for = random.uniform(*self.idle.secs) * 0.8
+                if self.idle_dip and self.idle_step <= 0:
+                    self.idle_dip = False
+                want_step = (-1 if not free or self.idle_for <= 0
+                             else 0 if self.idle_dip else top)
                 self.idle_hold -= dt
                 if self.idle_step != want_step and self.idle_hold <= 0:
                     self.idle_step += 1 if want_step > self.idle_step else -1
@@ -2901,17 +2443,6 @@ class Pet:
                 self.pose = self.idle.path[self.idle_step] if self.idle_step >= 0 else "stand"
                 if self.idle_step < 0:
                     self.idle = None
-
-        # A character's own idle motion, while he is parked and at it --
-        # neither shipped character declares one; the deer has his ear,
-        # tail and cud, The Dane only his blink. Flipped on a jittered
-        # clock so it never reads as a metronome; still while he speaks
-        # or rests.
-        if "tic" in self.character.tics and self.pose == "stand" and (not path or self.view == path[0]):
-            self.next_tic -= dt
-            if self.next_tic <= 0:
-                self.tic = 1 - self.tic
-                self.next_tic = random.uniform(*self.character.tic_every)
 
         self.next_talk -= dt
         if self.next_talk <= 0:
@@ -2953,7 +2484,7 @@ class Pet:
             if self.next_roam <= 0:
                 if self.pose != "stand":
                     # Head up, or up off the ground, before he moves. The
-                    # walk waits the one settle frame; rouse overrides the
+                    # walk waits for the settle frames; rouse overrides the
                     # "nobody here" that would otherwise keep him down --
                     # nobody told him to stop, and a deer that never moves
                     # for an hour isn't right either.
@@ -2979,10 +2510,10 @@ class Pet:
                 # A walk only moves x. If y is off the surface he would walk
                 # past unseen, so bring it in before he sets off.
                 self.y = max(4, min(self.y, height - self.h))
-                # One trip in five he spooks himself and bounds it, tail up
-                # -- the deer does; a character with no bound walks them all.
-                if "bound" in self.character.gaits and random.random() < 0.2:
-                    self.speed = 150.0
+                # One trip in five he trots; a character with no trot walks
+                # them all.
+                if "trot" in self.character.gaits and random.random() < 0.2:
+                    self.speed = TROT_SPEED
                 else:
                     self.speed = self.walk_speed()
                 self.mode = "out"
@@ -2991,15 +2522,15 @@ class Pet:
         goal = self.target if self.mode == "out" else self.home_x
         delta = goal - self.x
         # Arrive if this frame would reach or overshoot the goal. A fixed
-        # threshold smaller than one frame's travel lets a bounding deer
+        # threshold smaller than one frame's travel lets a trotting deer
         # skip past it, flip, skip back, and oscillate on the spot forever.
         if abs(delta) <= max(2.0, self.speed * dt):
             self.x = goal
             if self.mode == "out":
                 self.mode = "back"
                 self.pause = random.uniform(1.5, 5.0)
-                if "bound" in self.character.gaits and random.random() < 0.2:
-                    self.speed = 150.0
+                if "trot" in self.character.gaits and random.random() < 0.2:
+                    self.speed = TROT_SPEED
                 else:
                     self.speed = self.walk_speed()
             else:
@@ -3044,24 +2575,23 @@ class Pet:
     def moving(self):
         return self.mode in ("out", "back") and self.pause <= 0
 
-    def bounding(self):
-        return self.moving() and self.speed > 120
+    def trotting(self):
+        return self.moving() and self.speed >= TROT_SPEED
+
+    def begin_idle(self, act, bouts):
+        self.idle, self.idle_step, self.idle_hold = act, -1, 0.0
+        self.idle_for, self.idle_bouts, self.idle_dip = random.uniform(*act.secs), bouts, False
+        self.chew, self.next_chew = 0, 0.0
 
     def gait(self):
-        """None parked; the bound when he has spooked himself, else the
-        walk. He ambles at 46-72 px/s, about half a body length a second,
-        and that is a walk. The trot is drawn but not used: tried for the
-        roam and reverted, see WALK."""
+        """None parked; else the trot or the walk."""
         if not self.moving():
             return None
-        return "bound" if self.speed > 120 else "walk"
+        return "trot" if self.trotting() else "walk"
 
     def tail_frame(self):
-        """2 for the flag, which is the whole of a bound; 1 for the wag's
-        tip-on-the-flank half, alternating every WAG_BEAT for two swings
-        side to side; else 0. A bolting deer never wags."""
-        if self.bounding():
-            return 2
+        """1 for the out half of a swish, alternating every WAG_BEAT for two
+        swings; else 0. On the move his tail is the drawing's."""
         if self.tail > 0 and int((WAG_SECS - self.tail) / WAG_BEAT) % 2 == 0:
             return 1
         return 0
@@ -3076,10 +2606,9 @@ class Pet:
         return (int(self.x), int(self.y), self.dir, self.frame(), self.pose,
                 self.blink > 0, "ear" in tics and self.ear > 0,
                 self.tail_frame() if "tail" in tics else 0, self.gait(),
-                self.chew if "chew" in tics else 0, self.doze,
+                self.chew, self.settle_at if self.pose == "settle" else 0, self.doze,
                 self.head, self.text,
                 self.view if self.character.views else "-",
-                self.tic if "tic" in tics else 0,
                 # The dissolve moves every frame, so the key does too and
                 # none of it is skipped. The name stays last and carries
                 # the morph with it: it changes exactly when the pair of
@@ -3089,20 +2618,19 @@ class Pet:
                 else "%s>%s" % (self.character.name, self.morph.name))
 
     def min_trip(self):
-        return MIN_TRIP_STRIDES * 4 * self.character.walk_step * self.px
+        return MIN_TRIP_STRIDES * GAIT_FRAMES * self.character.walk_step * self.px
 
     def walk_speed(self):
         """Screen pixels a second for a walk: the character's pace, in body
         heights a second, times his height on screen -- so he covers the
-        same share of himself a second at any scale. The deer's is the
-        46-72 px/s he always had."""
+        same share of himself a second at any scale."""
         return random.uniform(*self.character.pace) * self.h
 
     def frame(self):
         if not self.moving():
-            return 1
-        step = self.px * (BOUND_STEP if self.bounding() else self.character.walk_step)
-        return int(self.dist / step) % 4
+            return 0
+        step = self.px * (TROT_STEP if self.trotting() else self.character.walk_step)
+        return int(self.dist / step) % GAIT_FRAMES
 
 
 # --------------------------------------------------------------- hyprland ----
@@ -3535,7 +3063,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description="Yoru, a Clippy for Omarchy.")
     p.add_argument("--scale", type=int, default=None,
                    help="screen pixels per sprite pixel, for every character "
-                        "(default: each character's own -- the deer 4, The Dane 2)")
+                        "(default 2)")
     p.add_argument("--corner", default="br", choices=["br", "bl", "tr", "tl"],
                    help="where he parks on first run (default bottom right)")
     p.add_argument("--margin", type=int, default=24,
@@ -3566,7 +3094,7 @@ def main(argv=None):
     p.add_argument("--quiet", action="store_true",
                    help="no ambient tips; only when asked or on context")
     p.add_argument("--still", action="store_true",
-                   help="never walk, bound, graze or reach for the coffee; "
+                   help="never walk, graze, roar or reach for the coffee; "
                         "he only blinks and talks")
     p.add_argument("--sprite", choices=sorted(SPRITES),
                    help="which character: yoru (the deer, default) or dane; "
@@ -3706,11 +3234,9 @@ def sprite_pixels(pet, ch):
     view = ch.own_view(pet.view)
     if view:
         extra["view"] = view
-    if "tic" in ch.tics:
-        extra["tic"] = pet.tic
     return ch.pixels(pet.frame(), pet.blink > 0, pet.pose,
                      1 if pet.ear > 0 else 0, pet.tail_frame(),
-                     pet.gait(), pet.chew, pet.doze, **extra)
+                     pet.gait(), pet.chew, pet.doze, pet.settle_at, **extra)
 
 
 def paint_sprite(cr, pet, ch, oy, pts, ox=0.0):
@@ -4021,6 +3547,7 @@ def build_app(opts, tips):
                 self._taps = []
                 pet.current = None
                 pet.say(None, pet.pokes.next(pet.character.name), 3.0, now)
+                pet.request_roar()
                 return
             head, text = pet.next_ambient(why="asked")
             pet.say(head, text, 9.0, now)
@@ -4071,7 +3598,7 @@ def build_app(opts, tips):
             pet.next_roam = random.uniform(pet.roam * 0.7, pet.roam * 1.6)
             pet.face_open(self.area.get_width())
             state = read_state()
-            state.update(x=round(pet.home_x), y=round(pet.home_y))
+            state.update(x=round(pet.home_x), y=round(pet.home_y), h=round(pet.h))
             debug("moved: home is now (%d, %d), saved", state["x"], state["y"])
             save_json(STATE, state)
 

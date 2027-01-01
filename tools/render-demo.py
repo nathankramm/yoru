@@ -1,10 +1,9 @@
 """Render a scripted stretch of a character's life to a GIF and an MP4,
 through the real draw path.
 
-The deer's demo was a screen capture, and a capture can only show what the
-machine happened to do while the recorder was running -- you wait for a
-blink and re-record when the walk came out wrong. This drives the shipped
-Pet instead: the same step(), the same draw_sprite() and draw_bubble() the
+A screen capture can only show what the machine happened to do while the
+recorder was running -- you wait for a blink and re-record when the walk
+came out wrong. This drives the shipped Pet instead: the same step(), the same draw_sprite() and draw_bubble() the
 compositor gets, at the character's own scale, on the theme's own
 background. The script says when to nudge him -- speak now, coffee now,
 away now -- and everything between those nudges is his own timing, so what
@@ -12,7 +11,9 @@ the file shows is what the code does.
 
     python3 tools/render-demo.py --sprite dane --theme tokyo-night \
         docs/dane-motion.gif
-    python3 tools/render-demo.py --sprite dane --acts turn --out /tmp/t.gif
+    python3 tools/render-demo.py --sprite yoru --theme tokyo-night \
+        docs/yoru-motion.gif
+    python3 tools/render-demo.py --sprite yoru --acts roar --out /tmp/r.gif
     python3 tools/render-demo.py --sprite dane --acts head-down --fps 25
 
 `--acts` renders a named part of the script on its own, which is how a
@@ -54,7 +55,7 @@ no_mp4 = flag("--no-mp4")
 out = opt("--out") or (args[0] if args else "demo.gif")
 
 if theme and theme != "none":
-    # A shipped theme by name, the way render-poses.py does it: point the
+    # A shipped theme by name: point the
     # parser at its file and keep the resolver off PATH, or apply_theme()
     # reads whatever the machine is wearing.
     m.THEME_COLORS = "/usr/share/omarchy/themes/%s/colors.toml" % theme
@@ -66,10 +67,9 @@ if theme and theme != "none":
 m._load_gtk()                      # draw_bubble needs Pango; draw_sprite needs nothing
 import cairo
 
-# The deer's demo is 520x272 because it was a screen capture and he needed
-# room to walk. This one is tighter: The Dane does not roam, so the frame
-# is what is around him and a bubble's width either side of it.
-W, H = 460, 200
+# The stag needs room to walk. The Dane does not roam, so his frame is what is
+# around him and a bubble's width either side.
+W, H = (520, 200) if sprite == "yoru" else (460, 200)
 DT = 1.0 / fps
 
 
@@ -86,15 +86,14 @@ class Clock:
         self.t = 0.0
         self.pet.place(W, H)
         # Centered on his weight rather than on his canvas, and on the
-        # bottom edge, which is where he actually lives: the bottom of the
-        # screen is the ground. Centering the canvas put the deer and The
-        # Dane eight pixels apart, because their canvases are 96 and 112
-        # wide, so two clips of the same swap disagreed about where he
-        # stood -- invisible inside one clip, obvious watching them back to
-        # back. Their weight is the thing the eye lines up (see
+        # bottom edge, which is where he actually lives. Their canvases
+        # differ, and their weight is the thing the eye lines up (see
         # Character.middle).
         self.pet.x = W / 2.0 - self.pet.middle_of(self.pet.character)
+        if sprite == "yoru":
+            self.pet.x = W - self.pet.w - 24
         self.pet.home_x = self.pet.x
+        self.pet.face_open(W)
         self.pet.home_y = self.pet.y = H - self.pet.h
         self.pet.present_until = 1e9
         self.pet.next_talk = 1e9
@@ -147,18 +146,17 @@ def acts(c, draw):
         c.run(2.6, draw)                       # at it, eyes down; the blink is his
 
     def coffee():
-        pet.next_idle[idle_named(pet, "sip")] = 0.0
+        pet.next_idle[idle_named(pet, "coffee7")] = 0.0
         c.run(6.0, draw)
         c.quiet_idles()
 
     def beard():
-        pet.next_idle[idle_named(pet, "beard")] = 0.0
+        pet.next_idle[idle_named(pet, "beard5")] = 0.0
         c.run(4.0, draw)
         c.quiet_idles()
 
     def speaking():
-        pet.say("Super + Space", "The Omarchy menu. Almost everything starts "
-                                 "here, which is the point of it.", 6.0, c.t)
+        pet.say("Super + Space", next(t[3] for t in m.KNOWLEDGE if m.tip_id(t) == "windows:Super + Space"), 5.0, c.t)
         c.run(8.4, draw)                       # lid down, look up, the bubble, and back
 
     def swap():
@@ -176,15 +174,54 @@ def acts(c, draw):
         pet.snooze_until = 0.0
         c.run(2.4, draw)                       # and back up to work
 
-    return [("working", working), ("coffee", coffee), ("beard", beard),
+    def trip(speed, secs, out):
+        # He walks out of the corner and back; the speed is what picks the gait.
+        pet.mode, pet.speed = "out", speed
+        pet.target = pet.home_x - out
+        c.run(out / speed + 0.1, draw)
+        pet.speed, pet.pause = speed, min(pet.pause, 0.6)
+        c.run(secs, draw)
+
+    def standing():
+        pet.next_ear, pet.next_tail = 0.6, 1.4
+        c.run(2.6, draw)
+
+    def walk():
+        trip(36.0, 5.6, 170)
+
+    def trot():
+        trip(m.TROT_SPEED, 3.4, 330)
+
+    def graze():
+        pet.begin_idle(pet.character.idles[idle_named(pet, "graze5")], 1)
+        pet.idle_for = 3.0
+        c.run(5.0, draw)
+
+    def roar():
+        pet.begin_idle(pet.character.idles[idle_named(pet, "roar3")], 2)
+        c.run(5.2, draw)
+
+    def lie():
+        pet.snooze_until = c.t + 5.5
+        c.run(2.0, draw)
+        pet.chews_left, pet.next_chew = 8, 0.0
+        c.run(3.5, draw)
+        pet.snooze_until = 0.0
+        c.run(1.6, draw)
+
+    return [("standing", standing), ("walk", walk), ("graze", graze), ("trot", trot),
+            ("roar", roar), ("lie", lie),
+            ("working", working), ("coffee", coffee), ("beard", beard),
             ("speaking", speaking), ("head-down", head_down), ("swap", swap)]
 
 
-# What the shipped demo is: a minute of his day, in the order it reads
-# best. The beard stroke is not in it -- it is the rare one, and a demo
-# that shows the rare thing next to the common one tells you the wrong
-# thing about how often you will see it. `--acts beard` renders it.
-SCRIPT = ("working", "coffee", "speaking", "head-down")
+# What the shipped demo is: some of his day, in the order it reads best. The
+# beard is not in The Dane's -- it is the rare one, and a demo that shows the
+# rare thing next to the common one tells you the wrong thing about how often
+# you will see it. The stag's roar is rarer still, and is in his, because
+# nobody would find it otherwise. `--acts` renders any of them alone.
+SCRIPT = (("standing", "walk", "graze", "speaking", "trot", "roar", "lie") if sprite == "yoru"
+          else ("working", "coffee", "speaking", "head-down"))
 
 
 tmp = tempfile.mkdtemp(prefix="yoru-demo-")
@@ -193,7 +230,7 @@ try:
     draw = frame_painter(tmp)
     script = acts(c, draw)
     names = want.split(",") if want else SCRIPT
-    script = [a for a in script if a[0] in names]
+    script = [a for n in names for a in script if a[0] == n]
     if not script:
         sys.exit("no act called %r; have %s" % (want, ", ".join(a for a, _ in acts(c, draw))))
     for name, fn in script:

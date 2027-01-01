@@ -3,9 +3,9 @@
 > *It looks like you're using a tiling window manager. Would you like help with
 > that?*
 
-A pixel deer lives in the corner of your screen and quietly teaches you
-Omarchy. He knows 250 things about it, notices which app you're in, follows
-your theme, and — unlike his spiritual ancestor — shuts up when you tell him
+A pixel stag lives in the corner of your screen and quietly teaches you
+Omarchy. He knows 250 things about it, notices which app you're in, and —
+unlike his spiritual ancestor — shuts up when you tell him
 to.
 
 He has company. **The Dane — named in honour of Omarchy's creator** — is a
@@ -14,8 +14,8 @@ straight face: `yoru --sprite dane`, or `Super + Ctrl + Shift + Y` to swap
 while he's running. See [The Dane](#the-dane).
 
 <p align="center">
-  <img src="docs/yoru-motion.gif" alt="Yoru resting, grazing, speaking and bounding" width="520"><br>
-  <sub>Twenty-five seconds. Smaller and sharper as <a href="docs/yoru-motion.mp4">MP4</a>.</sub>
+  <img src="docs/yoru-motion.gif" alt="Yoru walking, grazing, speaking, trotting, roaring and lying down" width="520"><br>
+  <sub>Forty-five seconds. Smaller and sharper as <a href="docs/yoru-motion.mp4">MP4</a>.</sub>
 </p>
 
 ---
@@ -313,7 +313,7 @@ yoru --forget-known       # bring back tips retired in 1.1.0 or earlier
 | `--cooldown` | 90 | minimum quiet before a contextual tip |
 | `--corner` | `br` | `br`, `bl`, `tr`, `tl` — where he parks on first run |
 | `--margin` | 24 | pixels from the side edge on first run. The bottom edge is the ground, so `br`/`bl` stand on it with no gap; `tr`/`tl` keep the gap below the bar, since there's nothing to stand on up there |
-| `--scale` | each character's own | screen pixels per sprite pixel — the deer's is 4, The Dane's is 2 |
+| `--scale` | 2 | screen pixels per sprite pixel, for both characters. Before 1.3.0 the deer's was 4 |
 | `--topics` | | e.g. `nvim,tmux` — limit him |
 | `--quiet` | | contextual tips only |
 | `--no-context` | | ignore the focused window |
@@ -322,7 +322,7 @@ yoru --forget-known       # bring back tips retired in 1.1.0 or earlier
 | `--no-basics` | | no teaching order: every tip equally likely from the start |
 | `--no-packages` | | teach software whether or not `pacman` says it's installed |
 | `--start-hidden` | | begin off screen |
-| `--still` | | never walk, bound, graze or reach for the coffee — for anyone who finds movement at the edge of vision distracting; he still blinks and talks |
+| `--still` | | never walk, graze, roar or reach for the coffee — for anyone who finds movement at the edge of vision distracting; he still blinks and talks |
 | `--sprite` | saved, else `yoru` | which character: `yoru` (the deer) or `dane` (The Dane). Remembered in `state.json`, so it survives a restart; given, it overwrites the memory |
 | `--swap` | | swap the running instance's character (`SIGUSR2`) and exit — what `Super + Ctrl + Shift + Y` does |
 | `--version` | | print the version and exit |
@@ -363,30 +363,28 @@ animal moves facing the open and settles facing its cover. Drag him to the
 other side and both follow; parked near the middle he keeps whichever way he
 last faced rather than flipping on a nudge.
 
-Left alone he drops his head and grazes, his ears twitch, and now and then his
-tail gives the casual side-to-side wag that is a deer's all-clear. He walks a
-four-beat walk — one foot in the air at a time, three on the ground, the body
-level — because at half a body length a second that is what a mammal does.
-About one walk in five he spooks himself and bounds instead, and only then does
-the tail go up: the flag means danger is here, and a deer standing calmly
-doesn't say that. None of it does anything. It's just him.
+He is a red deer stag, in his own colours on every theme. Left alone he drops
+his head and grazes, tearing at the grass, his ears twitch, and now and then his
+tail swishes. He walks at an amble, and about one trip in five he trots. The
+ground passes at exactly the pace his feet do, so they never slide. None of it
+does anything. It's just him.
 
-Snoozed, or once you've been away long enough to count as gone, he lies down:
-legs folded under, head pulled back. He blinks, his ears keep going the way a
-bedded deer's do, and he chews — short irregular bouts near a whitetail's real
-rate, longer stills between. Bedded a while, he dozes: the eye shuts for thirty
-seconds to a few minutes, the cud stops, then he's awake and chewing again, by
-turns for as long as he's down. The head never drops. Deer lie down far more
-often than they sleep head-down, and the ears keep going either way; they're
-never lowered.
+In the rut he roars: late September through October, around dawn and dusk, one to
+five roars at a time, the way real ones do. The rest of the year he keeps it to
+himself. Poke him five times and he'll make an exception.
+
+Snoozed, or once you've been away long enough to count as gone, he lies down. He
+blinks, his ears keep going the way a bedded deer's do, and he chews — short
+irregular bouts, longer stills between. Bedded a while, he dozes: the eye shuts
+for thirty seconds to a few minutes, the cud stops, then he's awake and chewing
+again, by turns for as long as he's down. The head never drops. Deer lie down far
+more often than they sleep head-down.
 
 Snoozed he stays down, because you told him to be quiet for an hour. Merely
 away, he still gets up for the odd walk and lies back down. He gets up when the
-hour is over or you come back, and before he says or does anything else. Both
-ways go through one held frame — head back, body partway down, legs bent —
-and that frame earns its keep: lying down is the only visible sign of either
-state, so without a moment of transition there is no way to tell a
-two-finger tap landed except to do it again, which undoes it. `--still` keeps
+hour is over or you come back, and before he says or does anything else. You see
+him do it both ways, and that earns its keep: lying down is the only visible sign
+of either state, so it is how you know a two-finger tap landed. `--still` keeps
 the pose. It isn't movement.
 
 He lives on one monitor. A layer surface belongs to a single output, and the
@@ -411,20 +409,17 @@ back — the window you came back to still gets its tip.
 
 ## The Dane
 
-A man in a plain tee with a letter O on the chest in the theme's accent, long
-wavy hair to the collar, a beard. He is played the way the deer is: the humour
-is in the lines and never in the movement. His scene is 56×48 pixels against
-the deer's 24×24, drawn half the size, so the two stand the same height on your
-screen.
+A man at a laptop, in a black tee, with long hair, a beard and blue eyes, and the
+Omarchy logo on the lid in your theme's accent. He is played the way the deer is:
+the humour is in the lines and never in the movement. The two stand the same
+height on your screen.
 
 <p align="center">
   <img src="docs/dane-motion.gif" alt="The Dane working, taking his coffee, closing the laptop to speak, and putting his head down" width="460"><br>
   <sub>Twenty-five seconds of his day, drawn by the code that draws him. Smaller and sharper as <a href="docs/dane-motion.mp4">MP4</a>.</sub>
 </p>
 
-He lives at a desk, facing you. A tabletop on two slim legs, him seated behind
-it with his legs showing beneath, a laptop open on the desk facing him — so
-what you see is the back of the lid — and a mug beside it. He works, and while
+He lives at a desk, facing you, a mug beside him. He works, and while
 he works the only thing that moves is his blink: his hands are behind the lid,
 where a keyboard is, and stillness at a desk reads as concentration. He doesn't
 roam: wandering out and back is grazing behaviour, right for an animal, and a
@@ -433,10 +428,10 @@ scene, and unlike the deer he never faces the other way — the desk is pointed
 at you.
 
 Twice in a long while he stops. Every few minutes he takes his coffee: a hand
-out to the mug, the mug up off the desk, two more frames on the way, and a sip
-— then all four again in reverse, and the mug goes back on the desk even if you
-interrupt him halfway. Perhaps a quarter as often he strokes his beard for a
-second, a hand up to his jaw and back behind the laptop. That's everything he
+out to the mug, the mug up off the desk, and a sip — then all of it again in
+reverse, and the mug goes back on the desk even if you
+interrupt him halfway. Perhaps a quarter as often he puts a hand to his beard
+and thinks for a second or two, up to his jaw and back behind the laptop. That's everything he
 does. They're his version of the deer's graze, and they keep a still drawing
 from reading as a crashed one, but they come minutes apart rather than seconds:
 a man at his desk who stayed perfectly still would look broken, and one who
@@ -444,8 +439,7 @@ fidgeted would look like he had nothing to do.
 
 The turn-away is in his eyes. The research is about an agent that appears to
 watch you, and gaze is what signals watching: while he works his eyes are down
-on the laptop, through the coffee and the beard stroke too, so he isn't
-watching you. Speaking, he closes the laptop — the lid folds toward him a frame
+on the laptop, so he isn't watching you. Speaking, he closes the laptop — the lid folds toward him a frame
 at a time, so it reads as a lid coming down rather than a cut — looks up, and
 says his piece. Closing it is the point: he stops what he is doing to address
 you. When the bubble clears he opens it again and his eyes go back down.
@@ -453,18 +447,8 @@ Snoozed, or once you've been away, the same fold happens and *then* his head
 goes down on his folded arms. The laptop is always shut before he sleeps on it,
 and before he turns into a deer.
 
-<p align="center">
-  <img src="docs/dane-front-2x.png" alt="The Dane working, sipping, stroking his beard, speaking, settling and asleep, on Tokyo Night and Catppuccin Latte" width="904"><br>
-  <sub>Working, mid-sip, mid-thought, speaking, going down and asleep — at the size he ships at, on a dark theme and a light one.</sub>
-</p>
-
 Only the drawing is new. He knows the same 250 things, notices the same apps,
-keeps the same cadence and answers the same clicks. His skin, hair and beard
-are fixed natural colours; his shirt, trousers, shoes and the O are the
-theme's, through the same tones the deer's coat and antlers are made of, so the
-two of them recolour together. On nine of the twenty-two shipped themes the
-background sits close enough to his hair or his skin to swallow the edge, and
-that colour moves one shade to keep it.
+keeps the same cadence and answers the same clicks.
 
 Start as him with `yoru --sprite dane`; swap while running with `Super + Ctrl +
 Shift + Y` (or `yoru --swap`). The choice is remembered. The deer stays the
@@ -539,15 +523,16 @@ Yoru follows your Omarchy theme. He reads the live palette through
 `omarchy-theme-color --all` — the same resolver the built-in themed templates
 use — and repaints within four seconds of a theme switch.
 
-Because the coat is mapped to the theme's **foreground** and the halo to its
-**background**, light themes work with no special handling: the deer simply
-goes dark.
+The bubble takes your theme's colours, and so do three small things: the glint in
+the stag's eye, his breath when he roars, and the logo on The Dane's laptop.
+Everything else about them is their own, and the check that they stand out runs
+on every shipped theme, light ones included.
 
-![Yoru](yoru.png)
+![Yoru and The Dane](yoru.png)
 
 ![Themes](yoru-themes.png)
 
-Tested against all 22 shipped themes.
+Tested against all 24 shipped themes.
 
 ---
 
@@ -610,11 +595,14 @@ precisely the predatory quality that made Clippy hated.
 
 ## How this was built
 
-I chose the problem and wrote the spec. Claude Code wrote most of the code.
+I chose the problem and wrote the spec. Claude Code wrote most of the code. The
+drawings were made in [Retro Diffusion](https://retrodiffusion.ai), an AI
+pixel-art model, over many rounds, then corrected by hand; the originals and the
+corrections are in [`art/`](art/README.md).
 
 There is no unit-test suite and no CI. What checks him is in `tools/`:
 
-- `audit.py`: 81 checks of how he behaves, among them the hide toggle, the cadence, the flags,
+- `audit.py`: 82 checks of how he behaves, among them the hide toggle, the cadence, the flags,
   his facing and gaits, and both characters drawn legibly in every shipped theme.
   `release.sh` will not tag a release unless every check passes.
 - `make-tips.py` writes [TIPS.md](TIPS.md) from the tips in `yoru.py`.
@@ -622,7 +610,7 @@ There is no unit-test suite and no CI. What checks him is in `tools/`:
   Omarchy files and your live `hyprctl binds`, not against the manual. The tips were checked
   this way against Omarchy 4.0.3, 4.0.4 and 4.6.3.
 - Poses and motion are judged by eye, from renders made by the code that draws them
-  (`render-poses.py`, `render-demo.py`).
+  (`render-sheets.py`, `render-demo.py`).
 
 ## License
 

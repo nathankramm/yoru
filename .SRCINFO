@@ -1,6 +1,6 @@
 pkgbase = yoru
 	pkgdesc = A pixel stag in the corner of your screen that teaches you Omarchy
-	pkgver = 1.2.1
+	pkgver = 1.3.0
 	pkgrel = 1
 	url = https://github.com/nathankramm/yoru
 	install = yoru.install
@@ -14,7 +14,7 @@ pkgbase = yoru
 	depends = pango
 	depends = glib2
 	optdepends = hyprland: focused-window context, live binding checks and the hide/show key
-	source = yoru-1.2.1.tar.gz::https://github.com/nathankramm/yoru/archive/refs/tags/v1.2.1.tar.gz
-	sha256sums = 042919299318eacdc5da3eece1fd08fa73fde21ce2ad718ae4e05e257d6ec4e8
+	source = yoru-1.3.0.tar.gz::https://github.com/nathankramm/yoru/archive/refs/tags/v1.3.0.tar.gz
+	sha256sums = a0d0932f082207b5da11a3d05f903d4ff0423b267dc440a43bdd1ddb0a735293
 
 pkgname = yoru

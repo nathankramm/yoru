@@ -67,8 +67,9 @@ def page(m, everything=False):
            "Found one that's wrong? Please open an issue. This file is written by",
            "`tools/make-tips.py` from the tips in `yoru.py`, so that is the place to fix it.", "",
            "## Start with these", "",
-           "The %d he tells a newcomer first. They are in their own sections below, too." % len(m.FUNDAMENTAL), ""]
-    out += table([t for t in m.KNOWLEDGE if m.tip_id(t) in m.FUNDAMENTAL])
+           "The %d he tells a newcomer first, in this order. They are in their own sections below, too." % len(m.FUNDAMENTAL), ""]
+    out += table(sorted((t for t in m.KNOWLEDGE if m.tip_id(t) in m.FUNDAMENTAL),
+                        key=lambda t: m.FIRST_HOUR.index(m.tip_id(t))))
     for topic, title in TITLES:
         tips = [t for t in m.KNOWLEDGE if t[0] == topic]
         if tips:

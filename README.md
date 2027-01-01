@@ -4,7 +4,7 @@
 > that?*
 
 A pixel deer lives in the corner of your screen and quietly teaches you
-Omarchy. He knows 248 things about it, notices which app you're in, follows
+Omarchy. He knows 250 things about it, notices which app you're in, follows
 your theme, and — unlike his spiritual ancestor — shuts up when you tell him
 to.
 
@@ -80,11 +80,11 @@ that too, and it's the right instinct.
 
 ## What he says
 
-Six of the 248, as `yoru --list` prints them. [All of them are here](TIPS.md).
+Six of the 250, as `yoru --list` prints them. [All of them are here](TIPS.md).
 
 ```
 == windows
-  Super + K                          Every keybinding at once. Add Alt for tmux, Ctrl for Herdr. Nobody memorizes all of them.
+  Super + K                          Every shortcut in one list. Type to search it. Nobody memorizes all of them.
   Super + W                          Close the window. No confirmation dialog. There was never going to be one.
   Super + Backspace                  Toggle transparency. Looks incredible, reads terribly. Use sparingly.
 
@@ -92,7 +92,7 @@ Six of the 248, as `yoru --list` prints them. [All of them are here](TIPS.md).
   pacman -Syu                        Omarchy stops you. You'd skip the snapshot, the migrations and the configs, all at once.
 
 == shell
-  ff                                 fzf with a preview. Fuzzy find any file below you. Faster than remembering where it is.
+  ff                                 Fuzzy finds any file below you, with a preview. Faster than remembering where it is.
   compress [file/dir]                A tar.gz without the flag archaeology. decompress unpacks it.
 ```
 
@@ -135,6 +135,7 @@ your home unless shown otherwise.
 | `~/.config/yoru/state.json`, `seen.json`, `known.json` | start | his position, tips shown and passes made, tips seen this pass, tips you retired |
 | `~/.config/yoru/tips.txt` | start, also for `--list`/`--ask` | your own tips and remarks |
 | `~/.config/hypr/bindings.lua` | start, also for `--list`/`--ask` | your `o.bind` lines become tips; a key in it replaces the stock tip for that key. `--no-own` skips it |
+| `~/.local/state/omarchy/migrations/` | start | the date of the oldest file: how long you've had Omarchy, so he knows whether to start with the basics. No file is opened |
 | `~/.local/state/omarchy/current/theme/colors.toml` | mtime every 4 s (30 s when you're away); parsed only if `omarchy-theme-color` is absent | notice a theme switch; the palette, as a fallback. Not touched under `--no-theme` |
 | `~/.local/state/omarchy/current/theme.name` | mtime on the same beat; contents only with `--debug` | notice a theme switch; name the theme in the log. Not touched under `--no-theme` |
 
@@ -297,7 +298,7 @@ same signal from a terminal.
 From the terminal, no GUI involved:
 
 ```bash
-yoru --ask screenshot     # search all 248 tips
+yoru --ask screenshot     # search all 250 tips
 yoru --list               # everything, grouped by topic
 yoru --forget-known       # bring back tips retired in 1.1.0 or earlier
 ```
@@ -318,7 +319,7 @@ yoru --forget-known       # bring back tips retired in 1.1.0 or earlier
 | `--no-context` | | ignore the focused window |
 | `--no-theme` | | keep the built-in palette; the theme files are never read |
 | `--no-own` | | don't turn your own `~/.config/hypr/bindings.lua` binds into tips |
-| `--no-basics` | | skip the eighteen first-hour tips he otherwise leads with |
+| `--no-basics` | | no teaching order: every tip equally likely from the start |
 | `--no-packages` | | teach software whether or not `pacman` says it's installed |
 | `--start-hidden` | | begin off screen |
 | `--still` | | never walk, bound, graze or reach for the coffee — for anyone who finds movement at the edge of vision distracting; he still blinks and talks |
@@ -330,15 +331,21 @@ yoru --forget-known       # bring back tips retired in 1.1.0 or earlier
 | `--verify-report` | | list the tips this machine's bindings rule out, and exit |
 | `--debug` | | log every decision to stderr with a timestamp — attach it to a bug report |
 
-He starts fast and slows down. While any of the eighteen first-hour tips is
-unseen he speaks about every five minutes, so a new user has all eighteen
-inside the first sitting — an hour and a half or so. After that it's
+He starts fast and slows down. While any of the nineteen first-hour tips is
+unseen he speaks about every five minutes, so a new user has all nineteen,
+in order, inside the first sitting — an hour and three quarters or so. After that it's
 `--interval`, fifteen minutes by default: three tips and a remark an hour, and
-the 248 last well over two working weeks rather than three days. Each time he has
+the 250 last well over two working weeks rather than three days. Each time he has
 been through the whole corpus the gap doubles, to at most four times what you
 asked for — a second hearing is worth less than a first, and he should never
 fall silent. An explicit `--interval` under 300 wins from the start; so does
 `--no-basics`.
+
+After the first hour come the fifty-one tips you'd use most days, shuffled, and
+only then the rest. If you already have the basics he skips ahead: two weeks
+with Omarchy, or three keys of your own in `bindings.lua`, and he starts with
+the everyday tips at the normal pace, then the first hour in case you missed
+something. When he can't tell, he treats you as new.
 
 Not all of it is teaching. Remarks are about 15% of what he says to a new user
 and climb to roughly 40% once you've worked through the manual: he teaches
@@ -451,7 +458,7 @@ and before he turns into a deer.
   <sub>Working, mid-sip, mid-thought, speaking, going down and asleep — at the size he ships at, on a dark theme and a light one.</sub>
 </p>
 
-Only the drawing is new. He knows the same 248 things, notices the same apps,
+Only the drawing is new. He knows the same 250 things, notices the same apps,
 keeps the same cadence and answers the same clicks. His skin, hair and beard
 are fixed natural colours; his shirt, trousers, shoes and the O are the
 theme's, through the same tones the deer's coat and antlers are made of, so the
@@ -479,6 +486,9 @@ separately from the terminal itself:
 | `org.omarchy.agent` | the agent tooling only |
 | Something he has no tips for | nothing at all |
 
+The first tips inside an app are its basics: history search in a terminal before
+tmux layouts, the leader key in Neovim before anything else.
+
 At most two contextual tips per app per day, and never within 90 seconds of him
 last speaking.
 
@@ -503,7 +513,9 @@ as browser tips rather than compositor ones and aren't checked against it. If
 `hyprctl` is missing or its output can't be read, nothing is withheld.
 
 Your own `~/.config/hypr/bindings.lua` is read too. Every `o.bind` or `o.rebind`
-in it with a description becomes a tip in your words (topic `yours`, at most 25, never
+in it with a description becomes a tip, said as a sentence: `"Telegram"` on a bind
+that launches something becomes "Opens Telegram." He adds nothing the bind
+doesn't show (topic `yours`, at most 25, never
 checked against the compositor — it came from the config). A key in that file
 is one you rebound, so if a curated tip has it as its headline, your tip
 replaces it: `Super + S` stops being "the scratchpad" and becomes whatever you
@@ -512,7 +524,7 @@ launches, so the curated tip stays. `--no-own` turns this off.
 
 What isn't installed is withheld too. One `pacman -Qq` at startup drops the
 tips that are useless without a package that isn't there: no Ghostty tips on a
-Foot machine, no 1Password tip without 1Password. Twenty tips over thirteen
+Foot machine, no lazygit tips without lazygit. 25 tips over eleven
 packages; `--no-packages` turns it off.
 
 `yoru --verify-report` prints exactly what he's holding back and why. `--list`
@@ -602,7 +614,7 @@ I chose the problem and wrote the spec. Claude Code wrote most of the code.
 
 There is no unit-test suite and no CI. What checks him is in `tools/`:
 
-- `audit.py`: 78 checks of how he behaves, among them the hide toggle, the cadence, the flags,
+- `audit.py`: 81 checks of how he behaves, among them the hide toggle, the cadence, the flags,
   his facing and gaits, and both characters drawn legibly in every shipped theme.
   `release.sh` will not tag a release unless every check passes.
 - `make-tips.py` writes [TIPS.md](TIPS.md) from the tips in `yoru.py`.

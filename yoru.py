@@ -18,7 +18,7 @@ Where he sits
 
 What he does
     Ambient  — a tip or a remark every fifteen minutes, every five until
-                 the eighteen first-hour tips are done, and slower on each
+                 the nineteen first-hour tips are done, and slower on each
                  pass through the corpus. Never a tip twice until he's run out.
     Contextual — when you focus a new app he offers something for that app,
                  at most twice per app per day, never inside the cooldown.
@@ -38,9 +38,9 @@ Run
 Your own tips
     ~/.config/yoru/tips.txt — one per line, "Super + Y | what it does".
     Lines with no pipe become idle remarks. Every o.bind in your
-    ~/.config/hypr/bindings.lua with a description becomes a tip as well,
-    in your words, unless a stock tip already covers the key (--no-own to
-    stop that).
+    ~/.config/hypr/bindings.lua with a description becomes a tip as well:
+    "Telegram" is said as "Opens Telegram." If you rebound a stock key, yours
+    replaces his tip for it (--no-own to stop that).
 """
 
 import argparse
@@ -1350,51 +1350,51 @@ AGENT = TERM + ("org.omarchy.agent", "opencode", "claude", "codex", "crush")
 # tools/README.md says where to look, per topic.
 KNOWLEDGE = [
     # ---------------------------------------------------------- windows ----
-    ("windows", None, "Super + K", "Every keybinding at once. Add Alt for tmux, Ctrl for Herdr. Nobody memorizes all of them."),
-    ("windows", None, "Super + Space", "The Omarchy menu. Almost everything starts here, which is the point of it."),
+    ("windows", None, "Super + K", "Every shortcut in one list. Type to search it. Nobody memorizes all of them."),
+    ("windows", None, "Super + Space", "The Omarchy menu. Apps, settings, themes, installs. If you're lost, start here."),
     ("windows", None, "Super + Alt + Space", "The app grid, for when you already know what you want."),
     ("windows", None, "Super + Escape", "Lock, suspend, hibernate, log out, reboot, shut down. Screensaver, if you want a show."),
     ("windows", None, "Alt in the system menu", "Held down, it turns Reboot into Reboot to BIOS. No key to catch at boot."),
     ("windows", None, "Super + Ctrl + L", "Lock the screen. The idle timer that does it for you is in shell.json."),
     ("windows", None, "Super + W", "Close the window. No confirmation dialog. There was never going to be one."),
     ("windows", None, "Ctrl + Alt + Delete", "Closes every window. The nuclear option, kept where you can reach it."),
-    ("windows", None, "Super + T", "Toggle a window between tiling and floating. Floating is a temporary condition."),
-    ("windows", None, "Super + J", "Toggle the split between horizontal and vertical."),
-    ("windows", None, "Super + F", "Full screen. Super + Alt + F goes full width, which is the one you actually want."),
-    ("windows", None, "Super + Ctrl + F", "Full screen inside the window's own frame."),
+    ("windows", None, "Super + T", "Windows share the screen by default. This lets one float free, or puts it back."),
+    ("windows", None, "Super + J", "Flips the split: side by side becomes stacked, and back again."),
+    ("windows", None, "Super + F", "Full screen. Super + Alt + F fills the width but keeps the top bar."),
+    ("windows", None, "Super + Ctrl + F", "The app thinks it's full screen but stays in its tile. Good for video beside your work."),
     ("windows", None, "Super + L", "Cycle this workspace's layout: tiling, floating, scrolling. Super + Alt + L goes back."),
-    ("windows", None, "Super + O", "Pop a window out sticky and floating. It follows you everywhere, like me."),
+    ("windows", None, "Super + O", "Pops the window out and floats it on top. It follows you to every workspace, like me."),
     ("windows", None, "Super + M", "Minimize the window to the dock. Click the app there to bring it back."),
     ("windows", None, "Super + G", "Group windows into tabs. Super + Alt + G lets one back out again."),
-    ("windows", None, "Super + Alt + Tab", "Cycle a group. Super + Alt + 1/2/3/4/5 jumps to one."),
-    ("windows", None, "Super + Ctrl + Left/Right", "Move between the windows inside a tiling group."),
-    ("windows", None, "Super + Arrow", "Move focus to the window in that direction."),
+    ("windows", None, "Super + Alt + Tab", "Next tab in the group. Super + Alt + 1/2/3/4/5 jumps straight to one."),
+    ("windows", None, "Super + Ctrl + Left/Right", "Flips through the tabs of a window group."),
+    ("windows", None, "Super + Arrow", "Moves you to the window in that direction. No mouse needed."),
     ("windows", None, "Super + Shift + Arrow", "Swap places with the window in that direction."),
-    ("windows", None, "Super + Minus", "Expand window left. Super + Equal shrinks it."),
-    ("windows", None, "Super + Alt + Minus/Equal", "The same resizing in smaller steps. Ctrl for bigger ones."),
+    ("windows", None, "Super + Minus", "Pushes the window's edge left. Super + Equal pushes it right."),
+    ("windows", None, "Super + Alt + Minus/Equal", "Resizes in small steps. Swap Alt for Ctrl and the steps are big."),
     ("windows", None, "Super + Alt + Home", "Save this window's width. Super + Home restores it."),
     ("windows", None, "Super + Left Mouse", "Drag the window around, from anywhere inside it."),
     ("windows", None, "Super + Right Mouse", "Drag to resize the window. No hunting for the edge."),
-    ("windows", None, "Super + Ctrl + Z", "Zoom into the screen, repeatedly. Super + Ctrl + Alt + Z admits defeat and zooms out."),
-    ("windows", None, "Super + /", "Step through monitor scaling. Super + Alt + / steps back."),
+    ("windows", None, "Super + Ctrl + Z", "Zooms in, further each press. Super + Ctrl + Alt + Z admits defeat and zooms out."),
+    ("windows", None, "Super + /", "Makes everything on this monitor bigger, one step at a time. Super + Alt + / steps back."),
     ("windows", None, "Alt + Tab", "Cycle windows here. Old habits, honored."),
     ("windows", None, "Ctrl + Alt + Tab", "Jump to the next monitor."),
     ("windows", None, "Super + Backspace", "Toggle transparency. Looks incredible, reads terribly. Use sparingly."),
     ("windows", None, "Super + Shift + Backspace", "Toggle window gaps. Gaps are taste, not function. Have taste anyway."),
-    ("windows", None, "Super + Ctrl + Backspace", "Toggle single-window square aspect. A lone window shouldn't span an ultrawide."),
+    ("windows", None, "Super + Ctrl + Backspace", "Keeps a lone window square, so it doesn't stretch across an ultrawide. Press again to undo."),
 
     # ------------------------------------------------------- workspaces ----
-    ("workspaces", None, "Super + 1/2/3/4", "Jump to a workspace. You will use four of the ten."),
-    ("workspaces", None, "Super + Shift + 1/2/3/4", "Move the window to a workspace, and go with it."),
+    ("workspaces", None, "Super + 1/2/3/4", "Jump to a workspace. Each is its own desktop. There are ten, and you will use four."),
+    ("workspaces", None, "Super + Shift + 1/2/3/4", "Takes the window to that workspace, and you go with it."),
     ("workspaces", None, "Super + Shift + Alt + 1/2/3/4", "Move a window to a workspace without following it."),
     ("workspaces", None, "Super + Tab", "Next workspace. Shift for previous, Ctrl for the former one."),
     ("workspaces", None, "Super + S", "The scratchpad. Where things go to be forgotten."),
-    ("workspaces", None, "Super + Alt + S", "Send the window to the scratchpad."),
+    ("workspaces", None, "Super + Alt + S", "Sends the window to the scratchpad, out of sight until you want it."),
     ("workspaces", None, "Super + `", "The key above Tab. A console drops over the workspace, and lifts away again."),
     ("workspaces", None, "Super + Shift + `", "Put the window in the drop-down console."),
     ("workspaces", None, "Super + Scroll Wheel", "Scroll through workspaces. A concession to the mouse."),
-    ("workspaces", None, "Super + Shift + Alt + Arrows", "Move workspaces to the monitor in that direction."),
-    ("workspaces", None, "Super + Shift + Ctrl + Arrows", "Move the window to the monitor in that direction."),
+    ("workspaces", None, "Super + Shift + Alt + Arrows", "Sends the whole workspace to the monitor in that direction."),
+    ("workspaces", None, "Super + Shift + Ctrl + Arrows", "Sends just this window to the monitor in that direction."),
 
     # ----------------------------------------------------------- panels ----
     ("panels", None, "Super + Ctrl + N", "Network. Pick a Wi-Fi, see its signal. Most panels are Super + Ctrl and a first letter."),
@@ -1404,9 +1404,9 @@ KNOWLEDGE = [
     ("panels", None, "Super + Ctrl + P", "Power. Battery health, the last 24 hours, and a limit on charging."),
     ("panels", None, "Super + Ctrl + X", "Agents. What each one has used, and a click to launch it."),
     ("panels", None, "Super + Ctrl + Alt + D", "The calendar panel. Clicking the clock opens it too."),
-    ("panels", None, "Super + Ctrl + Alt + E", "World clock."),
-    ("panels", None, "Super + Ctrl + 1-9", "Toggle a bar panel by position, counting from the right section."),
-    ("apps", None, "Super + Shift + T", "Activity: btop, in a floating window."),
+    ("panels", None, "Super + Ctrl + Alt + E", "World clock. One row per city, so you know before you call."),
+    ("panels", None, "Super + Ctrl + 1-9", "Opens a bar panel by number. 1 is the leftmost icon in the right-hand group."),
+    ("apps", None, "Super + Shift + T", "Activity. See what's running and what's eating your memory. It's btop."),
     ("apps", None, "Super + Shift + Q", "Calculator. Faster than reaching for a phone."),
     ("apps", None, "Super + Ctrl + E", "Emoji picker. It types your pick straight into the app you are in."),
     ("panels", None, "Super + Ctrl + H", "Hardware menu. Laptop display, touchpad, touchscreen."),
@@ -1417,8 +1417,8 @@ KNOWLEDGE = [
     # ---------------------------------------------------------- capture ----
     ("capture", None, "Print Screen", "Screenshot. Pick a window or drag a region."),
     ("capture", None, "Alt + Print Screen", "Screen recording, after asking which audio. Press it again to stop."),
-    ("capture", None, "Super + Print Screen", "Color picker. The value goes to the clipboard and nowhere else."),
-    ("capture", None, "Super + Ctrl + Print Screen", "Reads the text in whatever you select, onto the clipboard. No subscription required."),
+    ("capture", None, "Super + Print Screen", "Color picker. Click any pixel and its code is on your clipboard."),
+    ("capture", None, "Super + Ctrl + Print Screen", "Copies the text out of anything on screen, images included. No subscription required."),
     ("capture", None, "Super + Ctrl + C", "Capture menu: screenshots, recording, text and color, in one list."),
     ("capture", None, "Super + Ctrl + Alt + C", "Screenshot, for keyboards with no Print Screen key."),
     ("capture", None, "Super + Alt + [", "Shrinks the webcam overlay while recording. ] grows it."),
@@ -1428,91 +1428,91 @@ KNOWLEDGE = [
 
     # -------------------------------------------------------- clipboard ----
     ("clipboard", None, "Super + C", "Copy. Super + V pastes. They work in the terminal too, which is rarer than you'd think."),
-    ("clipboard", None, "Super + X", "Cut — the one that doesn't work in the terminal."),
-    ("clipboard", None, "Super + A", "Select all, in any app that has a select all."),
+    ("clipboard", None, "Super + X", "Cut. The one that doesn't work in the terminal."),
+    ("clipboard", None, "Super + A", "Selects everything in the app you're in."),
     ("clipboard", None, "Super + Ctrl + V", "Clipboard history, images included. Type to search it."),
 
     # ---------------------------------------------------- notifications ----
     ("notifications", None, "Super + ,", "Act on the latest notification: open it, press its button, or dismiss it."),
     ("notifications", None, "Super + Alt + ,", "Dismiss the latest notification."),
     ("notifications", None, "Super + Shift + ,", "Dismiss every notification at once."),
-    ("notifications", None, "Super + Ctrl + ,", "Work the notifications from the keyboard."),
+    ("notifications", None, "Super + Ctrl + ,", "Notifications by keyboard. Arrows pick one, Enter opens it, Delete dismisses it."),
     ("notifications", None, "Super + Ctrl + Alt + ,", "Silence notifications. They are held, not lost. Press it again to let them through."),
     ("notifications", None, "Super + Shift + Alt + ,", "Notification history. What you ignored is still there."),
 
     # ------------------------------------------------------------ style ----
-    ("style", None, "Super + Ctrl + T", "Pick a theme. Beauty motivates, not decorates."),
-    ("style", None, "Super + Ctrl + W", "Pick a wallpaper."),
+    ("style", None, "Super + Ctrl + T", "Pick a theme. You look at it all day. It should be a good one."),
+    ("style", None, "Super + Ctrl + W", "Pick a wallpaper. Each theme brings its own set."),
     ("style", None, "Super + Shift + Space", "Toggle the top bar. Nothing up there was ever that urgent."),
     ("style", None, "Super + Ctrl + Alt + F", "Hides the bar and the gaps together. Press it again and they come back."),
-    ("style", None, "~/.config/omarchy/backgrounds", "Extras go in the subfolder named for the theme, like /nord."),
+    ("style", None, "~/.config/omarchy/backgrounds", "Put your own wallpapers here, in a folder named for the theme, like /nord."),
     ("style", None, "A theme", "Restyles the desktop, terminal, Neovim, btop, the browser and the shell. All of it, at once."),
-    ("style", None, "Obsidian", "Follows the theme too — pick Omarchy once in Appearance > Themes and it stays current."),
+    ("style", None, "Obsidian", "Follows the theme too. Pick Omarchy once in Appearance > Themes and it keeps up from there."),
 
     # ---------------------------------------------------------- toggles ----
     ("toggles", None, "omarchy toggle nightlight", "Nightlight. It is later than you think."),
-    ("toggles", None, "Super + Ctrl + I", "Stay awake: no idle lock, no screensaver. The bar shows it's on. Press it again to idle."),
-    ("toggles", None, "Super + Ctrl + Delete", "Laptop display on and off."),
-    ("toggles", None, "Super + Ctrl + Alt + Delete", "Mirror the laptop display to the other screen."),
-    ("toggles", None, "Shift + Mute", "Next audio output."),
+    ("toggles", None, "Super + Ctrl + I", "Stay awake: no idle lock, no screensaver. The bar shows it's on. Press again to turn it off."),
+    ("toggles", None, "Super + Ctrl + Delete", "Turns the laptop's own screen off and on, for working at a bigger one."),
+    ("toggles", None, "Super + Ctrl + Alt + Delete", "Mirrors the laptop's screen on every other display, for presenting."),
+    ("toggles", None, "Shift + Mute", "Switches sound to the next output, like speakers to headphones."),
     ("toggles", None, "Shift + Play", "Next media source, when two things want to play."),
     ("toggles", None, "Alt + Play", "Next track. Alt + Shift + Play goes back."),
     ("toggles", None, "Alt + Brightness Up/Down", "One percent at a time, for the perfectionists."),
     ("toggles", None, "Shift + Brightness Up/Down", "Straight to the brightest or the dimmest."),
 
     # -------------------------------------------------------- reminders ----
-    ("reminders", None, "Super + Ctrl + R", "Set a reminder."),
-    ("reminders", None, "Super + Ctrl + Alt + R", "See every reminder you have set."),
-    ("reminders", None, "Super + Shift + Ctrl + R", "Clear every reminder."),
-    ("reminders", None, "Super + Ctrl + Alt + T", "The time, as a notification."),
+    ("reminders", None, "Super + Ctrl + R", "Set a reminder. It asks how many minutes, then what for."),
+    ("reminders", None, "Super + Ctrl + Alt + R", "Every reminder still waiting, and how long each one has left."),
+    ("reminders", None, "Super + Shift + Ctrl + R", "Clears every reminder at once."),
+    ("reminders", None, "Super + Ctrl + Alt + T", "The time, as a notification, for when the bar is hidden."),
     ("panels", None, "Super + Ctrl + Alt + B", "Battery left, as a notification."),
-    ("panels", None, "Super + Ctrl + Alt + W", "The weather panel, on and off."),
+    ("panels", None, "Super + Ctrl + Alt + W", "Weather, now and for the next few days. No browser, no ads."),
 
     # ------------------------------------------------------------- apps ----
     ("apps", None, "Super + Return", "A terminal. Most of what is good here starts in one."),
     ("apps", None, "Super + Alt + Return", "A terminal already in tmux, which is where you'll end up anyway."),
     ("apps", None, "Super + Ctrl + Return", "Herdr, the agent manager. Same Ctrl + Space prefix as tmux, and it survives detaching."),
     ("apps", None, "Super + Shift + Return", "Browser. Super + Shift + Alt + B for private."),
-    ("apps", None, "Super + Shift + F", "File manager. Add Alt to open it in your terminal's directory."),
+    ("apps", None, "Super + Shift + F", "Your files. Add Alt to open the folder your terminal is in."),
     ("apps", None, "Super + Shift + N", "Your editor, whichever one Setup > Defaults points at."),
     ("apps", None, "Super + Shift + O", "Obsidian. Your notes, in files you own."),
     ("apps", None, "Super + Shift + D", "Lazydocker. Every container on the machine in one terminal."),
-    ("apps", None, "Super + Shift + M", "Spotify."),
+    ("apps", None, "Super + Shift + M", "Opens Spotify."),
     ("apps", None, "Super + Shift + Alt + M", "Cliamp. A terminal music player built like Winamp 2, for no reason but joy."),
     ("apps", None, "Super + Shift + /", "1Password. If it's missing, the key installs it."),
-    ("apps", None, "Super + Shift + G", "Signal. If it's missing, the key installs it."),
+    ("apps", None, "Super + Shift + G", "Signal, for private messages. If it's missing, the key installs it."),
     ("apps", None, "Super + Shift + W", "Omawrite. A blank page and nothing else. No ribbon, no assistant, no upsell."),
-    ("apps", None, "Super + Shift + A", "ChatGPT."),
-    ("apps", None, "Super + Shift + Alt + A", "Grok."),
-    ("apps", None, "Disktree", "Your home folder as a map, biggest blocks first. Mark, review, delete. Always node_modules."),
-    ("apps", None, "About", "Fastfetch in a frame. Kernel, uptime, theme and the pleasure of being asked."),
-    ("apps", None, "Omacut", "Trims a video's length. Built on ffmpeg, minus the ffmpeg."),
+    ("apps", None, "Super + Shift + A", "Opens ChatGPT."),
+    ("apps", None, "Super + Shift + Alt + A", "Opens Grok."),
+    ("apps", None, "Disktree", "Your home folder as a map, biggest first. Mark, review, delete. It's always node_modules."),
+    ("apps", None, "About", "Your machine on one card: kernel, uptime, theme. Suitable for framing."),
+    ("apps", None, "Omacut", "Trims a video. It's ffmpeg underneath, and you never have to know."),
 
     # ------------------------------------------------------------ setup ----
     ("setup", None, "Install > Editor", "VSCode, Zed, Sublime Text, Helix, Vim or Emacs. Plain and Neovim are already here."),
     ("setup", None, "Install > Package", "Anything in Arch. Install > AUR when it isn't in the main repos."),
     ("setup", None, "Install > TUI", "Give a terminal program a name and an icon and it's an app. That's all an app ever was."),
-    ("setup", None, "Setup > Defaults", "Browser, terminal, editor, dictation. Chosen once, obeyed everywhere. A kindness."),
-    ("setup", None, "Setup > Input", "Keyboard layout, mouse, trackpad — or ~/.config/hypr/input.lua."),
-    ("setup", None, "Dual boot", "Quattro installs into free space beside Windows, LUKS and all."),
+    ("setup", None, "Setup > Defaults", "Browser, terminal, editor, dictation. Chosen once, obeyed everywhere."),
+    ("setup", None, "Setup > Input", "Keyboard layout, mouse, trackpad. The file behind it is ~/.config/hypr/input.lua."),
+    ("setup", None, "Dual boot", "Omarchy installs into free space beside Windows, disk encryption included."),
 
     # -------------------------------------------------------------- cli ----
     ("cli", TERM, "omarchy", "The command center. Run it bare to see every group. It will not judge you for looking."),
-    ("cli", TERM, "omarchy update", "Packages, snapshot and migrations in one move. The snapshot is the part that matters."),
+    ("cli", TERM, "omarchy update", "Updates everything, with a snapshot first so you can go back. Type it in a terminal."),
     ("cli", TERM, "omarchy theme list", "Every theme you have. omarchy theme set <name> switches to one."),
     ("cli", TERM, "omarchy font list", "Every font Omarchy can use. omarchy font set <name> switches to one."),
     ("cli", TERM, "omarchy commands --all", "Every subcommand there is. --json if something else is reading."),
-    ("cli", TERM, "omarchy-debug", "One log with all a helper needs. --print to read it. Hyphenated; the spaced form can fail."),
+    ("cli", TERM, "omarchy-debug", "Gathers everything a helper needs into one log. Add --print to read it. Keep the hyphen."),
     ("cli", TERM, "omarchy-restart-xcompose", "Run it after editing ~/.XCompose or nothing changes."),
 
     # --------------------------------------------------- updates/rescue ----
     ("updates", None, "pacman -Syu", "Omarchy stops you. You'd skip the snapshot, the migrations and the configs, all at once."),
     ("updates", None, "Snapshots", "Taken before every update. If it goes wrong, boot the one from before. Courage, bottled."),
-    ("updates", TERM, "omarchy-snapshot create", "Take one yourself before doing something brave. Bravery is cheaper with a rollback."),
-    ("updates", TERM, "omarchy-snapshot restore", "Restores the root filesystem. /home and ~/.config are left alone."),
+    ("updates", TERM, "omarchy-snapshot create", "Takes a snapshot right now. Do it before the experiment, not after."),
+    ("updates", TERM, "omarchy-snapshot restore", "Rolls the system back. Your home folder and your settings are left alone."),
     ("updates", TERM, "omarchy-boot-backend", "New installs boot with systemd-boot, older ones with Limine. This says which you have."),
-    ("updates", None, "Space at boot", "On systemd-boot, held down, it lists every snapshot. On Limine, press any key."),
-    ("updates", TERM, "omarchy-reinstall", "Last resort. Default configs and packages back. No shame in it."),
+    ("updates", None, "Space at boot", "Hold it to pick a snapshot to boot, on systemd-boot. On Limine, press any key."),
+    ("updates", TERM, "omarchy-reinstall", "The last resort. Puts back the default configs and packages. No shame in it."),
     ("updates", None, "Update > Config", "Reverts the configs you've made a mess of, without the full reinstall."),
     ("updates", None, "Update > Firmware", "BIOS, SSD and dock firmware, fetched and installed from here."),
     ("updates", None, "#omarchy-help", "The Discord, via omarchy.org/discord. Bring your omarchy-debug output, not vibes."),
@@ -1522,43 +1522,43 @@ KNOWLEDGE = [
     ("fixes", None, "GDK_SCALE", "Apps too big? They assume a 2x display until you pick a scale in Super + Ctrl + D."),
     ("fixes", None, "Shift + CapsLock", "The compose key. CapsLock on its own is just CapsLock again."),
     ("fixes", None, "Ctrl + Minus", "Shrinks Spotify's oversized UI. Ctrl + Plus goes the other way."),
-    ("fixes", TERM, "omarchy audio tuning status", "Tells you if a laptop speaker correction is on. Add off to stop it."),
-    ("fixes", None, "Locked out", "Ten wrong passwords cost two minutes. Or Ctrl + Alt + F2, then faillock --reset --user."),
+    ("fixes", TERM, "omarchy audio tuning status", "Shows whether your laptop's speaker tuning is on. Swap status for off to stop it."),
+    ("fixes", None, "Locked out", "Ten wrong passwords lock you out for two minutes. It clears by itself. Check CapsLock."),
 
     # ------------------------------------------------------------ paths ----
     ("config", None, "~/.config", "Your files, for your changes. This half of the system is yours and always will be."),
-    ("config", None, "/usr/share/omarchy", "Omarchy's own files. Override in ~/.config. Look, don't touch."),
+    ("config", None, "/usr/share/omarchy", "Omarchy's own files. Look, don't touch. Your changes go in ~/.config."),
     ("config", None, "~/.config/hypr/bindings.lua", "Your keybindings. o.bind adds one. o.rebind replaces a default."),
     ("config", None, "~/.config/hypr/monitors.lua", "Monitors, resolution and position."),
     ("config", None, "~/.config/hypr/looknfeel.lua", "Gaps, borders, rounded corners and dimming."),
     ("config", None, "~/.config/hypr/autostart.lua", "o.launch_on_start(\"thing\") starts it with your session."),
     ("config", None, "~/.config/omarchy/shell.json", "Bar position, widgets, screensaver and idle timings."),
-    ("config", None, "~/.config/foot/foot.ini", "Foot's config. Foot is the terminal Omarchy ships as the default."),
+    ("config", None, "~/.config/foot/foot.ini", "Font, padding and scrollback for Foot, the terminal Omarchy ships."),
     ("config", None, "~/.bashrc", "Your aliases, functions and exports. Never overwritten by an update. Ever."),
-    ("config", None, "~/.config/omarchy/hooks", "Scripts in <event>.d/ run on post-boot, post-update, theme-set."),
-    ("config", None, "omarchy-menu.jsonc", "In ~/.config/omarchy/extensions — adds your own rows to the menu."),
+    ("config", None, "~/.config/omarchy/hooks", "Your own scripts, run at boot, after an update or when the theme changes."),
+    ("config", None, "omarchy-menu.jsonc", "Adds your own rows to the Omarchy menu. It lives in ~/.config/omarchy/extensions."),
     ("config", TERM, "omarchy menu keybindings --print", "Prints every current binding with its description."),
-    ("config", None, "~/.config/omarchy/themed", "Drop a name.tpl there and it's regenerated on every theme switch."),
-    ("config", None, "~/.XCompose", "Your quick emoji and name/email autocompletes."),
+    ("config", None, "~/.config/omarchy/themed", "Templates for your own apps. Drop in a name.tpl and every theme fills in its colors."),
+    ("config", None, "~/.XCompose", "Your typing shortcuts: emoji, your name, your email. Add your own here."),
 
     # ------------------------------------------------------ shell tools ----
-    ("shell", TERM, "ff", "fzf with a preview. Fuzzy find any file below you. Faster than remembering where it is."),
-    ("shell", TERM, "Ctrl + R", "fzf through your command history."),
-    ("shell", TERM, "cd oma", "Zoxide remembers where you've been. Half a name will do. Type less."),
+    ("shell", TERM, "ff", "Fuzzy finds any file below you, with a preview. Faster than remembering where it is."),
+    ("shell", TERM, "Ctrl + R", "Searches every command you've run. Type any part of it."),
+    ("shell", TERM, "cd oma", "cd remembers where you've been, so half a folder name will do. That's Zoxide."),
     ("shell", TERM, "rg <pattern> <path>", "ripgrep. Searches inside the files, not just their names."),
     ("shell", TERM, "man zoxide", "The full story, when the alias stops being enough. man fzf too."),
 
     # -------------------------------------------------- shell functions ----
     ("shell", TERM, "compress [file/dir]", "A tar.gz without the flag archaeology. decompress unpacks it."),
-    ("shell", TERM, "iso2sd [image.iso]", "A bootable drive, with the target picked interactively. There's no dd flag to get wrong."),
+    ("shell", TERM, "iso2sd [image.iso]", "Writes a bootable drive. You pick it from a list, so there's no dd flag to get wrong."),
     ("shell", TERM, "format-drive", "Run it bare to list drives. Give it a drive and a name and it erases everything on it."),
-    ("shell", TERM, "ga [branch]", "A worktree and branch beside the repo, and jumps you in. gd deletes both, uncommitted or not."),
-    ("shell", TERM, "rsw [source] [destination]", "Rsyncs on every change, remote host and all. lsw lists, dsw stops."),
-    ("shell", TERM, "fip nyc-dev 3000", "Forwards a remote port to localhost over SSH. dip drops it, lip lists."),
-    ("shell", TERM, "ssh", "Wrapped — it cleans up and reconnects when the link drops. Ctrl + C still means stop."),
+    ("shell", TERM, "ga [branch]", "A new branch in its own worktree, and you're in it. gd deletes both, uncommitted work too."),
+    ("shell", TERM, "rsw [source] [destination]", "Copies a folder across on every change, remote hosts included. lsw lists, dsw stops."),
+    ("shell", TERM, "fip nyc-dev 3000", "Puts that server's port 3000 on your localhost, over SSH. dip drops it, lip lists."),
+    ("shell", TERM, "ssh", "Reconnects by itself when the link drops. Ctrl + C still means stop."),
 
     # ------------------------------------------------------------- tmux ----
-    ("tmux", TERM, "Ctrl + Space", "The prefix. Prefix + v splits beside, prefix + h below."),
+    ("tmux", TERM, "Ctrl + Space", "The prefix: press it, let go, then press the next key. v splits beside, h splits below."),
     ("tmux", TERM, "Alt + Enter", "Splits below with no prefix. Add Shift to split beside."),
     ("tmux", TERM, "Alt + Escape", "Kills the pane. No prefix, no question."),
     ("tmux", TERM, "Ctrl + Alt + Arrows", "Move between panes."),
@@ -1571,24 +1571,25 @@ KNOWLEDGE = [
     ("tmux", TERM, "Prefix + d", "Detach. It all keeps running."),
     ("tmux", TERM, "Prefix + s", "Every session, including the ones you left behind."),
     ("tmux", TERM, "Prefix + [", "Copy mode. v begins the selection, y takes it."),
-    ("tmux", TERM, "Prefix + ?", "Every tmux binding."),
+    ("tmux", TERM, "Prefix + ?", "Every tmux binding. Super + Alt + K lists them too, from anywhere."),
     ("tmux", TERM, "Prefix + q", "Reload the tmux config."),
     ("tmux", TERM, "tdl c", "Editor, agent and terminal. tdl c cx runs two agents at once."),
     ("tmux", TERM, "tds", "A square: Neovim, a live diff, a terminal and OpenCode. Needs Hunk, from Install > CLI."),
     ("tmux", TERM, "tdlm", "A tdl window for every subdirectory. Alt + 1/2/3 walks them."),
     ("tmux", TERM, "tsl [count] [command]", "A grid of panes all running the same thing. Built for agents, works for anything."),
-    ("herdr", TERM, "hdl", "The tmux layouts again, for Herdr. hds, hdlm and hsl too."),
+    ("herdr", TERM, "hdl", "The tmux layouts again, for Herdr. hds, hdlm and hsl work too."),
+    ("herdr", TERM, "Super + Ctrl + K", "Every Herdr shortcut in one list."),
 
     # --------------------------------------------------------- terminal ----
-    ("terminal", ("foot",), "Foot", "Omarchy's default terminal. No native tabs or splits, by design — that's tmux's job."),
+    ("terminal", ("foot",), "Foot", "Omarchy's default terminal. No tabs or splits, by design. That's tmux's job."),
     ("terminal", None, "Install > Terminal", "Foot, Alacritty, Ghostty or Kitty. The last three have native tabs and splits."),
     ("terminal", None, "Setup > Defaults > Terminal", "Switches between the terminals you've installed."),
 
     # ----------------------------------------------------------- agents ----
     ("agents", AGENT, "Super + Shift + Ctrl + A", "Launches your default agent in its own window, starting in ~/Work."),
     ("agents", AGENT, "omarchy default agent", "Add a name to set yours. Or star one in the agents panel, Super + Ctrl + X."),
-    ("agents", AGENT, "a", "Your default agent, inline. cx is Claude Code, cy Codex, if installed. None stops to ask."),
-    ("agents", AGENT, "omarchy agent prompt", "Sends it straight into a task, unattended. Mean what you type."),
+    ("agents", AGENT, "a", "Your default agent, in this terminal. cx is Claude Code, cy is Codex. None stops to ask."),
+    ("agents", AGENT, "omarchy agent prompt", "Hands your agent a task and lets it run unattended. Mean what you type."),
     ("agents", AGENT, "The agents icon", "Left click for usage and accounts, right click to launch, middle click to refresh."),
     ("agents", None, "A crash notification", "Click it and your agent is handed the core dump to explain."),
     ("agents", AGENT, "omarchy crash mute", "Add a program's name and its crashes stop notifying you. Add off to undo it."),
@@ -1605,7 +1606,7 @@ KNOWLEDGE = [
     ("ghostty", ("ghostty",), "Ctrl + Left Mouse", "Open the link under the pointer."),
 
     # ----------------------------------------------------------- neovim ----
-    ("neovim", NVIM, "Space", "The leader. Press it and wait — every option explains itself. Start here when lost."),
+    ("neovim", NVIM, "Space", "The leader. Press it and wait. Every option explains itself. Start here when lost."),
     ("neovim", NVIM, "Space Space", "Fuzzy find a file."),
     ("neovim", NVIM, "Space S G", "Search inside every file, with a preview."),
     ("neovim", NVIM, "Space E", "Toggle the file tree."),
@@ -1615,8 +1616,8 @@ KNOWLEDGE = [
     ("neovim", NVIM, "Space B O", "Close every tab but this one. Space B D closes this one."),
     ("neovim", NVIM, "Space U W", "Toggle soft wrap."),
     ("neovim", NVIM, "?", "In the file tree, lists every command it has."),
-    ("neovim", NVIM, "Ctrl + Left/Right Arrow", "Narrows or widens the focused window, two columns a press. The sidebar, or any split."),
-    ("neovim", TERM, "n", "The alias for nvim. n myfile.txt opens just that one."),
+    ("neovim", NVIM, "Ctrl + Left/Right Arrow", "Narrows or widens the window you're in, two columns a press."),
+    ("neovim", TERM, "n", "Short for nvim. On its own it opens the folder you're in."),
     ("neovim", TERM, "sudoedit", "Edit root-owned files in your own editor, with your own config."),
     ("neovim", NVIM, "lazyvim.org/keymaps", "Everything LazyVim binds, on one page. Bookmark it, you'll be back."),
 
@@ -1625,7 +1626,7 @@ KNOWLEDGE = [
     ("git", ("lazygit",), "Space", "In lazygit, stages the file you are on."),
     ("git", ("lazygit",), "c", "In lazygit, commits what is staged."),
     ("git", ("lazygit",), "?", "In lazygit, every key it has."),
-    ("git", TERM, "gh auth login", "Then gh repo clone org/repo reaches your private repositories."),
+    ("git", TERM, "gh auth login", "Signs you in to GitHub. After that, gh repo clone reaches your private repos too."),
 
     # ----------------------------------------------------------- docker ----
     ("docker", ("lazydocker", "docker"), "s", "Stops a container in lazydocker. r restarts it."),
@@ -1638,10 +1639,10 @@ KNOWLEDGE = [
     # ----------------------------------------------------- file manager ----
     ("files", ("folio", "nautilus", "files"), "Ctrl + L", "Type a path and go there."),
     ("files", ("folio", "nautilus", "files"), "Backspace", "Up one folder."),
-    ("files", ("folio", "nautilus", "files"), "Space", "Preview the file; arrows walk through the rest."),
+    ("files", ("folio", "nautilus", "files"), "Space", "Previews the file. Arrows walk through the rest."),
 
     # ---------------------------------------------------------- browser ----
-    ("browser", WEB, "Install > Web App", "Turns a URL into an app of its own. Log in with a real browser first."),
+    ("browser", WEB, "Install > Web App", "Turns a website into an app of its own. Log in to it in your browser first."),
 
     # ---------------------------------------------------------- grammar ----
     # The shape of the map, not its contents. Fractions are from the 4.6.3
@@ -1651,10 +1652,11 @@ KNOWLEDGE = [
     # of 46; Super+Ctrl is a panel, menu or toggle on 28 of 41. Not bindings,
     # so not in HYPR_TOPICS: a rule about the map must not be withheld
     # because a key it mentions was rebound.
-    ("grammar", None, "Super + Shift + a letter", "Launches an app, every letter but I. On a number or arrow, Shift moves the window instead."),
-    ("grammar", None, "Super alone", "Three in four work the window or workspace in front of you. Close, float, focus, full screen."),
-    ("grammar", None, "Super + Ctrl", "Two in three are a panel, a menu or a toggle. Network, Bluetooth, audio, themes, capture."),
-    ("grammar", None, "Alt", "Usually the same key's variant: private browser, file manager here, a smaller resize. Try it."),
+    ("grammar", None, "Super", "The Windows key, or Command on a Mac keyboard. Nearly every shortcut here starts with it."),
+    ("grammar", None, "Super + Shift + a letter", "Most letters open an app: F files, N editor, M music, T what's running. Try one."),
+    ("grammar", None, "Super alone", "Mostly the window or workspace in front of you. Close, float, focus, full screen."),
+    ("grammar", None, "Super + Ctrl", "Mostly panels, menus and toggles. Network, Bluetooth, audio, themes, capture."),
+    ("grammar", None, "Alt", "Add it to a key you know for a variant: private browser, smaller resize. Try it."),
     ("grammar", None, "Super + Ctrl + Alt", "Quick actions. B battery, T time, W weather, D calendar, E world clock, C screenshot."),
 
     # ------------------------------------------------------------ emoji ----
@@ -1663,39 +1665,102 @@ KNOWLEDGE = [
     ("emoji", None, "Shift + CapsLock Space N", "Your name. Space E is your email. Small mercies, daily."),
 ]
 
-# The first hour. While any of these is unseen, ambient tips come from here
-# and nowhere else: a new user needs the menu and the keybinding list before
-# they need omarchy-mise-install, and the flat draw made those equally likely.
-# Context still wins — focus Neovim and you get the Neovim tip — because a
-# tip about the window in front of you beats a syllabus. Ids, not tuples, so
-# a tip can be edited without touching this.
-FUNDAMENTAL = frozenset([
-    "windows:Super + K",                    # every keybinding; makes the rest discoverable
+# The first hour, in the order a newcomer needs it: what the key is, how to
+# find anything, how to open, move between and close things, then the rest.
+# While any of these is unseen, ambient tips come from here, top to bottom. A
+# random draw taught "Alt is a variant" before anyone had met the menu. No
+# word in it may need another tip to explain it. Context still wins, because
+# a tip about the window in front of you beats a syllabus. Ids, not tuples,
+# so a tip can be edited without touching this.
+FIRST_HOUR = (
+    "grammar:Super",                        # the key itself; nearly every tip starts with it
     "windows:Super + Space",                # the Omarchy menu
-    "windows:Super + Alt + Space",          # the apps menu
+    "windows:Super + K",                    # every keybinding; makes the rest discoverable
     "apps:Super + Return",                  # terminal
     "apps:Super + Shift + Return",          # browser
-    "windows:Super + W",                    # close the window
-    "workspaces:Super + 1/2/3/4",           # workspaces
+    "windows:Super + W",                    # close: a tiled window has no button for it
     "windows:Super + Arrow",                # focus
-    "windows:Super + T",                    # tiling vs floating
-    "windows:Super + F",                    # full screen, full width
-    "windows:Super + Escape",               # lock, suspend, shut down: how to leave
-    "panels:Super + Ctrl + N",              # network, and how to find the other panels
-    "capture:Print Screen",                 # screenshot
     "clipboard:Super + C",                  # copy and paste, in the terminal too
+    "workspaces:Super + 1/2/3/4",           # workspaces
+    "workspaces:Super + Shift + 1/2/3/4",   # and taking a window along
+    "windows:Super + Escape",               # lock, suspend, shut down: before they need to leave
+    "apps:Super + Shift + F",               # files
+    "grammar:Super + Shift + a letter",     # the other launchers in one sentence
     "style:Super + Ctrl + T",               # the theme picker: the payoff
+    "capture:Print Screen",                 # screenshot
+    "windows:Super + F",                    # full screen, full width
+    "windows:Super + T",                    # tiling vs floating
+    "panels:Super + Ctrl + N",              # network, and how to find the other panels
     "cli:omarchy update",                   # the right way to update
-    "grammar:Super + Shift + a letter",     # 19 launchers and 14 window-moves in one sentence
-    "grammar:Alt",                          # 57 variants in another
+)
+FUNDAMENTAL = frozenset(FIRST_HOUR)
+
+# The first days. Someone who can get around wants the things they will use
+# every day, not which bootloader they have; the flat draw made those equally
+# likely. Shuffled, because nothing here needs anything else here.
+EVERYDAY = frozenset([
+    "windows:Super + J", "windows:Super + Shift + Arrow", "windows:Super + O",
+    "windows:Super + Minus", "windows:Super + L", "windows:Super + G", "windows:Super + M",
+    "windows:Super + Left Mouse", "windows:Super + Right Mouse", "windows:Alt + Tab",
+    "windows:Super + Alt + Space", "windows:Super + Ctrl + L", "windows:Super + /",
+    "workspaces:Super + Tab", "workspaces:Super + S", "workspaces:Super + Alt + S",
+    "panels:Super + Ctrl + A", "panels:Super + Ctrl + B", "panels:Super + Ctrl + D",
+    "panels:Super + Ctrl + P", "panels:Super + Ctrl + O", "panels:Super + Ctrl + S",
+    "clipboard:Super + Ctrl + V", "capture:Alt + Print Screen", "capture:Super + Ctrl + C",
+    "capture:Super + Print Screen", "capture:Super + Ctrl + Print Screen",
+    "notifications:Super + ,", "notifications:Super + Shift + ,",
+    "notifications:Super + Ctrl + Alt + ,", "style:Super + Ctrl + W",
+    "style:Super + Shift + Space", "toggles:Super + Ctrl + I", "reminders:Super + Ctrl + R",
+    "apps:Super + Ctrl + E", "apps:Super + Shift + N", "apps:Super + Shift + Q",
+    "apps:Super + Shift + T", "setup:Install > Package", "setup:Setup > Defaults",
+    "setup:Setup > Input", "browser:Install > Web App", "updates:Snapshots",
+    "updates:pacman -Syu", "fixes:GDK_SCALE", "fixes:Update > Hardware",
+    "config:~/.config", "config:~/.config/hypr/bindings.lua",
+    "grammar:Super alone", "grammar:Super + Ctrl", "grammar:Alt",
 ])
+
+# Who already has the basics. Two signs, either is enough: two weeks with
+# Omarchy, or three keys of their own, since it ships bindings.lua with nothing
+# live in it. They start at the everyday tips, and the first hour comes right
+# after, for whatever they missed. Any doubt means new: a beginner who is
+# skipped ahead is lost, and someone who is not hears a few things twice.
+SETTLED_KEYS = 3
+SETTLED_DAYS = 14
+# First login marks every migration Omarchy shipped as done, here. Only the
+# oldest file's date is read, never a name or a line of any of them.
+MIGRATIONS = os.path.expanduser("~/.local/state/omarchy/migrations")
+
+
+def omarchy_days(path=MIGRATIONS, now=None):
+    """Days since this user's first login to Omarchy, or None if unknown."""
+    try:
+        with os.scandir(path) as entries:
+            first = min((e.stat().st_mtime for e in entries), default=None)
+    except OSError:
+        return None
+    days = None if first is None else ((now or time.time()) - first) / 86400
+    return days if days is not None and days >= 0 else None
+
+
+def knows_basics(tips, days):
+    return (sum(t[0] == "yours" for t in tips) >= SETTLED_KEYS
+            or (days is not None and days >= SETTLED_DAYS))
+
+# The same idea inside an app. A terminal has some seventy tips, and someone
+# opening their first one should hear about history search before tmux grids.
+APP_FIRST = (
+    "cli:omarchy", "shell:Ctrl + R", "shell:ff", "shell:cd oma", "terminal:Foot",
+    "cli:omarchy theme list", "tmux:Ctrl + Space", "agents:a",
+    "neovim:Space", "neovim:Space Space", "neovim:Space E", "neovim:Shift + H",
+    "git:Space", "git:c", "files:Space", "files:Ctrl + L",
+)
 
 CHATTER = [
     # Opinions about software, never about the person reading them. That
     # distinction is the whole reason Clippy was resented and this isn't:
     # it was status-lowering toward the user. Punch at bloat instead.
     "Every program has a tiny essence that justifies it. The rest is someone's résumé.",
-    "Somewhere a team of forty is shipping a settings panel. You have a text file.",
+    "A team of forty is shipping a settings panel right now. You have a text file.",
     "Somewhere a man is paying monthly to edit text. You are not that man.",
     "A beautiful system is a motivating system. That isn't decoration. It's the argument.",
     "You can spot bad code before you read a line of it. The indentation confesses.",
@@ -1778,6 +1843,20 @@ def tip_id(tip):
     return "%s:%s" % (tip[0], tip[2])
 
 
+# An app's keys mean nothing without the app: "Space E" is only a tip if you
+# know it is Neovim's. These come up away from their app too, so the heading
+# says which. Commands and file paths already say what they are, and the
+# lazygit and lazydocker tips name theirs in the sentence.
+APP_NAMES = {"tmux": "tmux", "neovim": "Neovim", "ghostty": "Ghostty", "files": "Files"}
+_KEYPRESS = re.compile(r"(?:Ctrl|Alt|Shift|Super|Prefix|Space|Backspace)\b|\?$")
+
+
+def heading(tip):
+    """What the bubble puts above the sentence: the key, and whose it is."""
+    app = APP_NAMES.get(tip[0])
+    return "%s: %s" % (app, tip[2]) if app and _KEYPRESS.match(tip[2]) else tip[2]
+
+
 def load_user_tips():
     try:
         with open(USER_TIPS) as fh:
@@ -1799,7 +1878,42 @@ def load_user_tips():
 # the user wrote themselves. One that keeps Omarchy's own label for the key has
 # changed how it launches, not what it does, and leaves the curated tip alone.
 _OWN_CALL = re.compile(
-    r'o\.(?:re)?bind(?:_toggle)?\(\s*"([^"\n]+)"\s*,\s*"([^"\n]*)"', re.S)
+    r'o\.(?:re)?bind(?:_toggle)?\(\s*"([^"\n]+)"\s*,\s*"([^"\n]*)"'
+    r'(?=(?:\s*,\s*([^\n]*))?)', re.S)
+# Does the bind open something? Only then may the sentence say so. The floating
+# terminal is left out: it runs a command, and the label names the command.
+_OWN_OPENS = re.compile(
+    r"""\{[^}]*\b(?:launch|webapp|tui|focus|panel)\b\s*=|["']omarchy-launch-(?!floating)|["']uwsm-app\b""")
+_OWN_STOCK = re.compile(r"""["']omarchy-(?!launch-)[a-z-]+["']\s*\)?""")
+_OWN_VERBS = frozenset("""open opens launch start stop toggle show hide swap switch move new
+    create run play pause next previous lock take make update restart reload copy paste close
+    kill set clear go focus resize record capture send edit search find mute turn cycle""".split())
+_OWN_COMMON = frozenset("""file files clipboard calendar editor terminal browser email mail music
+    notes password passwords calculator photos tasks todo chat camera settings system task
+    scratch dashboard""".split())
+
+
+def own_sentence(desc, action=""):
+    """The user's label for their own key, said as a sentence. It adds only
+    what the bind itself shows: that it opens something. Anything else keeps
+    their words, marked as theirs; nothing is guessed about what it does."""
+    words = desc.split()
+    first = words[0].lower()
+    stop = "" if desc[-1] in ".!?" else "."
+    if len(words) > 4 or desc[-1] in ".!?":      # already a sentence, or near it
+        said = desc + stop
+    elif first in _OWN_VERBS:
+        said = desc + stop
+    elif _OWN_OPENS.search(action or ""):
+        if first in _OWN_COMMON:
+            said = "Opens your " + desc[0].lower() + desc[1:] + stop
+        elif any(w.isalpha() and w.islower() for w in words[1:]):
+            said = "Opens your " + desc + stop
+        else:
+            said = "Opens " + desc + stop
+    else:
+        said = "One of your own keys: " + desc + stop
+    return said if len(said) <= 93 else desc
 
 
 def _own_key(keys):
@@ -1856,14 +1970,22 @@ def own_bind_tips(path=OWN_BINDS, knowledge=None):
         if parsed:
             for k in parsed[1]:
                 headline.setdefault((parsed[0], k), t)
+    # Omarchy's own label on another key, running Omarchy's own command: the
+    # curated line already says it properly, so say that.
+    known = {}
+    for (mods, k), t in headline.items():
+        if " + " not in t[3]:
+            known.setdefault(STOCK.get(_stock_key(mods, k)), t[3])
     taken = {tip_id(t) for t in knowledge}
     tips, replaced = {}, {}
-    for keys, desc in _OWN_CALL.findall(src):
+    for keys, desc, action in _OWN_CALL.findall(src):
         desc = desc.strip()
         norm = _own_key(keys)
         if not desc or norm is None:
             continue
-        tip = ("yours", None, _own_label(keys), desc)
+        action = re.split(r"\bo\.(?:re)?bind", action)[0]     # two on one line
+        tip = ("yours", None, _own_label(keys), known[desc]
+               if desc in known and _OWN_STOCK.match(action) else own_sentence(desc, action))
         if tip_id(tip) in taken:
             continue
         if norm in headline and STOCK.get(_stock_key(*norm)) == desc:
@@ -1886,8 +2008,8 @@ rebound = {}                    # curated tip id -> reason
 
 # Tips that are useless without a package: the key launches it, the tip is
 # about using it, or the command named is that program. A passing mention
-# does not count — the Signal in the 1Password tip, the Spotify in the
-# lazydocker one — and neither does anything on the base list nobody removes
+# does not count, nor a key that installs the app when it is missing (Signal,
+# 1Password), nor anything on the base list nobody removes
 # (tmux, foot, fzf: Ctrl + R still searches history without fzf, it is just
 # less good). Names are what Omarchy's own installers use.
 NEEDS = {
@@ -1900,7 +2022,7 @@ NEEDS = {
     "obsidian": ["style:Obsidian", "apps:Super + Shift + O"],
     "omacut": ["apps:Omacut"],
     "disktree-bin": ["apps:Disktree"],
-    "herdr": ["herdr:hdl", "apps:Super + Ctrl + Return"],
+    "herdr": ["herdr:hdl", "herdr:Super + Ctrl + K", "apps:Super + Ctrl + Return"],
     "github-cli": ["git:gh auth login"],
     "lazygit": ["git:Tab", "git:Space", "git:c", "git:?", "neovim:Space G G"],
     "tesseract": ["capture:Super + Ctrl + Print Screen"],
@@ -2084,7 +2206,7 @@ class Bag:
 
 
 # Cadence. He starts fast and slows down. While the fundamentals tier is
-# open he speaks every BASICS_INTERVAL seconds, so a new user has all eighteen
+# open he speaks every BASICS_INTERVAL seconds, so a new user has all nineteen
 # inside the first sitting; after that it is --interval. Each time he has
 # been through the whole corpus the gap doubles — a second hearing is worth
 # less than a first — up to DECAY_CAP times what was asked for, so he never
@@ -2126,6 +2248,7 @@ class Pet:
         self.seen = load_seen()
         self.known = load_known()
         self.basics = not getattr(opts, "no_basics", False)
+        self.settled = getattr(opts, "settled", False)
         self.current = None
         # How much of the manual he has already handed over, counted across
         # every session. Drives the chatter ratio below.
@@ -2433,7 +2556,7 @@ class Pet:
         unseen, not retired, and not withheld by the binding or package
         checks (a tip he can never say must not hold the fast phase open).
         Second and later passes are never the tutorial again."""
-        return (self.basics and self.passes == 0 and any(
+        return (self.basics and not self.settled and self.passes == 0 and any(
             tid in FUNDAMENTAL and tid not in self.seen
             and tid not in self.known and tid not in suppressed
             for tid in (tip_id(t) for t in self.tips)))
@@ -2475,14 +2598,27 @@ class Pet:
         if not pool:
             debug("tip (%s): every candidate is suppressed", why)
             return None
-        # The general pool is the fundamentals until they are used up. A
-        # retired one counts as used: "I know this" must not hold the tier
-        # open. Once none is left, this is exactly the draw it always was.
-        basics = [] if context is not None or not self.basics else [
-            t for t in pool if tip_id(t) in FUNDAMENTAL
-            and tip_id(t) not in self.seen and tip_id(t) not in self.known]
-        if basics:
-            pool = basics
+        # On the first pass the draw has an order: the first hour, top to
+        # bottom, then the everyday tips shuffled, then everything. A retired
+        # one counts as said: "I know this" must not hold a stage open. From
+        # the second pass on, or with --no-basics, it is a flat draw.
+        stage = None
+        if self.basics and not self.passes:
+            unsaid = [t for t in pool if tip_id(t) not in self.seen
+                      and tip_id(t) not in self.known]
+            order = APP_FIRST if context is not None else () if self.settled else FIRST_HOUR
+            lead = [t for t in unsaid if tip_id(t) in order]
+            if lead:
+                stage = "first hour" if context is None else "app basics"
+                pool = [min(lead, key=lambda t: order.index(tip_id(t)))]
+            elif context is None:
+                daily = [t for t in unsaid if tip_id(t) in EVERYDAY]
+                # Only the settled still have a first hour left by now. They
+                # do know what the Super key is.
+                missed = [t for t in unsaid if tip_id(t) in FUNDAMENTAL
+                          and tip_id(t) != FIRST_HOUR[0]]
+                stage = "everyday" if daily else "catching up" if missed else None
+                pool = daily or missed or pool
         pool = [t for t in pool if tip_id(t) not in self.known] or pool
         fresh = [t for t in pool if tip_id(t) not in self.seen]
         if context is not None and not fresh:
@@ -2494,7 +2630,7 @@ class Pet:
         tip = random.choice(fresh or pool)
         debug("tip (%s): %s — %d unseen of %d candidates%s%s", why, tip_id(tip),
               len(fresh), len(pool), (" for %r" % cls) if context is not None else "",
-              (" [fundamental, %d left]" % (len(basics) - 1)) if basics else "")
+              (" [%s]" % stage) if stage else "")
         self.mark_seen(tip)
         self.current = tip
         return tip
@@ -2512,7 +2648,7 @@ class Pet:
         self.pause = max(self.pause, secs)
 
     def say_tip(self, tip, secs, now):
-        self.say(tip[2], tip[3], secs, now)
+        self.say(heading(tip), tip[3], secs, now)
 
     def chatter_share(self):
         """Personality earns more airtime as the teaching runs out.
@@ -2539,7 +2675,7 @@ class Pet:
         t = self.pick(why=why)
         if not t:
             debug("chatter (%s): no tip available", why)
-        return (t[2], t[3]) if t else (None, self.chatter.next(self.character.name))
+        return (heading(t), t[3]) if t else (None, self.chatter.next(self.character.name))
 
     # -- motion ------------------------------------------------------------
     def step(self, dt, now, width, height):
@@ -3143,6 +3279,7 @@ STOCK = {
     'ALT+SUPER+F': 'Full width',
     'ALT+SUPER+G': 'Move active window out of group',
     'ALT+SUPER+HOME': 'Save window width',
+    'ALT+SUPER+K': 'Tmux keybindings',
     'ALT+SUPER+L': 'Cycle workspace layout back',
     'ALT+SUPER+MINUS': 'Expand window left a little',
     'ALT+SUPER+RETURN': 'Tmux',
@@ -3177,6 +3314,7 @@ STOCK = {
     'CTRL+SUPER+F': 'Tiled full screen',
     'CTRL+SUPER+H': 'Hardware menu',
     'CTRL+SUPER+I': 'Toggle locking on idle',
+    'CTRL+SUPER+K': 'Herdr keybindings',
     'CTRL+SUPER+L': 'Lock system',
     'CTRL+SUPER+LEFT': 'Move grouped window focus left',
     'CTRL+SUPER+N': 'Network',
@@ -3424,7 +3562,7 @@ def main(argv=None):
     p.add_argument("--no-packages", action="store_true",
                    help="teach software whether or not pacman says it's installed")
     p.add_argument("--no-basics", action="store_true",
-                   help="skip the first-hour tips; you already know Omarchy")
+                   help="no teaching order; every tip equally likely from the start")
     p.add_argument("--quiet", action="store_true",
                    help="no ambient tips; only when asked or on context")
     p.add_argument("--still", action="store_true",
@@ -3668,6 +3806,11 @@ def build_app(opts, tips):
         def __init__(self):
             super().__init__(application_id="dev.local.yoru")
             self.opts = opts
+            days = omarchy_days()
+            opts.settled = knows_basics(tips, days)
+            debug("reader: %s days with Omarchy, %s",
+                  "unknown" if days is None else "%d" % days,
+                  "knows the basics" if opts.settled else "new")
             self.pet = Pet(opts, tips)
             self.last = GLib.get_monotonic_time() / 1e6
             self.ctx_cls = None

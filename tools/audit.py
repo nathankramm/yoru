@@ -46,6 +46,68 @@ two_in_one = [m.tip_id(t) for t in m.KNOWLEDGE if t[0] in m.HYPR_TOPICS and t[0]
                   r"(?:^|[.!?] )(?:Super|Ctrl|Alt|Shift)(?: \+ [^ .]+)+ (?!prefix)[a-z]", t[3])]
 taught = collections.Counter((t[0] if t[0] not in m.HYPR_TOPICS else "", t[2]) for t in m.KNOWLEDGE
                              if m.tip_id(t) != "btop:Super + T")       # the same key, said where it helps
+says = [(("Telegram", "{ launch = 'telegram' })"), "Opens Telegram."),
+        (("Home Assistant", '"omarchy-launch-or-focus-webapp x y"'), "Opens Home Assistant."),
+        (("Gmail inbox", '{ webapp = "https://x" })'), "Opens your Gmail inbox."),
+        (("File manager (cwd)", "{ launch = 'flea' })"), "Opens your file manager (cwd)."),
+        (("Clipboard manager", '{ panel = "omarchy.clipboard" })'), "Opens your clipboard manager."),
+        (("Toggle Yoru", '"pkill -USR1 x"'), "Toggle Yoru."),
+        (("Update Omarchy", '"omarchy-launch-floating-terminal-with-presentation omarchy-update"'), "Update Omarchy."),
+        (("Screenshot", '"omarchy-capture-screenshot"'), "One of your own keys: Screenshot."),
+        (("Backup", ""), "One of your own keys: Backup."),
+        (("Syncs my notes to the server now", '"sync.sh"'), "Syncs my notes to the server now.")]
+with tempfile.NamedTemporaryFile("w", suffix=".lua", delete=False) as fh:
+    fh.write('o.bind("SUPER + F1", "Backup", "b.sh") o.bind("SUPER + F2", "Zulip", { launch = "zulip" })\n'
+             'o.bind(\n  "SUPER + F3",\n  "Zed",\n  { launch = "zed" }\n)\n'
+             'o.bind("SUPER + F4", "Screenshot", "omarchy-capture-screenshot")\n'
+             'o.bind("SUPER + F5", "Screenshot", "flameshot gui")\n')
+one_line = [t[3] for t in m.own_bind_tips(fh.name)[0]]
+os.unlink(fh.name)
+said_wrong = [] if one_line == ["One of your own keys: Backup.", "Opens Zulip.", "Opens Zed.",
+                                   "Screenshot. Pick a window or drag a region.", "One of your own keys: Screenshot."] else [one_line]
+said_wrong += [(a[0], m.own_sentence(*a), b) for a, b in says if m.own_sentence(*a) != b]
+ck("79 your own keys are said as sentences, and nothing is claimed the bind doesn't show", not said_wrong,
+   "%d labels; wrong: %s" % (len(says), said_wrong or "none"))
+heads = {m.heading(t) for t in m.KNOWLEDGE}
+bare = [t[2] for t in m.KNOWLEDGE if t[0] in m.APP_NAMES and m.heading(t) == t[2]
+        and re.match(r"(?:Ctrl|Alt|Shift|Super|Prefix|Space|Backspace|\\?)(?: |$)", t[2])]
+newcomer = [k for k in m.FIRST_HOUR if re.search(r"tmux|Herdr|tiling|migration|prefix|fzf|TUI",
+            next(t[3] for t in m.KNOWLEDGE if m.tip_id(t) == k))]
+ck("80 a newcomer can follow: an app's key names the app, and the first hour has no jargon",
+   not bare and not newcomer and {"Neovim: Space E", "tmux: Prefix + z", "tdl c", "Files: Space"} <= heads,
+   "unnamed: %s; jargon: %s" % (bare or "none", newcomer or "none"))
+# Three readers. New: the first hour, then the everyday tips, then the rest.
+# Someone with the basics, by time or by keys of their own: everyday, then the
+# first hour for what they missed, then the rest. Any doubt means new.
+def reader(settled):
+    q = m.Pet(types.SimpleNamespace(**dict(vars(O), settled=settled)), m.KNOWLEDGE)
+    q.seen = set(); q.known = set(); q.shown = q.passes = 0
+    return q
+def draws(q, n): return [m.tip_id(q.pick()) for _ in range(n)]
+n1, n2 = len(m.FIRST_HOUR), len(m.EVERYDAY)
+newbie = draws(reader(False), n1 + n2 + 1)
+old_hand = reader(True); settled_slow = not old_hand.basics_open()
+hand = draws(old_hand, n1 + n2)
+marks = tempfile.mkdtemp(); day = time.time()
+def aged(days):
+    for i, d in enumerate(days):
+        f = os.path.join(marks, "%d.sh" % i); open(f, "w").close(); os.utime(f, (day - d * 86400,) * 2)
+    return m.omarchy_days(marks)
+empty = m.omarchy_days(marks)
+fresh_days, old_days = aged([3, 1]), aged([40, 1])
+shutil.rmtree(marks); gone = m.omarchy_days(marks)
+mine = [("yours", None, "Super + F%d" % i, "Opens it.") for i in range(1, 4)]
+judged = (not m.knows_basics([], fresh_days) and m.knows_basics([], old_days)
+          and not m.knows_basics([], gone) and not m.knows_basics([], empty)
+          and m.knows_basics(mine, None) and not m.knows_basics(mine[:2], fresh_days))
+ck("81 new: first hour, everyday, rest; with the basics: everyday, first hour, rest; any doubt means new",
+   not m.EVERYDAY & m.FUNDAMENTAL and m.EVERYDAY <= {m.tip_id(t) for t in m.KNOWLEDGE}
+   and newbie[:n1] == list(m.FIRST_HOUR) and set(newbie[n1:n1 + n2]) == m.EVERYDAY
+   and newbie[-1] not in m.EVERYDAY | m.FUNDAMENTAL
+   and set(hand[:n2]) == m.EVERYDAY and set(hand[n2:-1]) == m.FUNDAMENTAL - {m.FIRST_HOUR[0]}
+   and settled_slow and judged and empty is None and gone is None,
+   "%d first, %d everyday, %d after; basics at %d days or %d own keys; judged %s" % (
+       n1, n2, len(m.KNOWLEDGE) - n1 - n2, m.SETTLED_DAYS, m.SETTLED_KEYS, judged))
 ck("78 no tip is two tips, and no key has two tips", not two_in_one and max(taught.values()) == 1
    and PAIRS <= {m.tip_id(t) for t in m.KNOWLEDGE},
    "two in one: %s; twice: %s" % (two_in_one or "none", [k for k, c in taught.items() if c > 1] or "none"))
@@ -188,7 +250,8 @@ ck("27 resolver path exercised", r27 is True and m.PAL != BUILTIN,
    else "omarchy-theme-color not on PATH; nothing to exercise")
 surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 1920, 600); cr = cairo.Context(surf)
 over = []
-for topic, mt, k, x in m.KNOWLEDGE:
+for t in m.KNOWLEDGE:
+    k, x = m.heading(t), t[3]
     l = m.PangoCairo.create_layout(cr)
     l.set_font_description(m.Pango.FontDescription("monospace 10"))
     l.set_width(int(360 * m.Pango.SCALE)); l.set_wrap(m.Pango.WrapMode.WORD_CHAR)
@@ -383,7 +446,7 @@ open(re_lua, "w").write('o.rebind("SUPER + SHIFT + N", "My editor", "x")\n'
 re_own, re_replaced = m.own_bind_tips(re_lua)
 ck("74 a bound key that changed meaning is withheld; translated or missing labels withhold nothing; o.rebind is read, and keeping Omarchy's label keeps the tip",
    not clean and set(moved) == {"style:Super + Ctrl + W"} and not other and not blank
-   and [t[3] for t in re_own] == ["My editor"] and set(re_replaced) == {"apps:Super + Shift + N"},
+   and [t[3] for t in re_own] == ["One of your own keys: My editor."] and set(re_replaced) == {"apps:Super + Shift + N"},
    "%d labels; stock %s; moved %s; translated %s; blank %s; rebind %s" % (
        len(m.STOCK), clean or "clean", sorted(moved), other or "clean", blank or "clean", sorted(re_replaced)))
 # The fundamentals tier. Fresh state: the first picks are all fundamentals,
@@ -395,9 +458,9 @@ def fresh_pet(**kw):
     return q
 ids_all = {m.tip_id(t) for t in m.KNOWLEDGE}
 fund_ok = m.FUNDAMENTAL <= ids_all
-q = fresh_pet(); nf = len(m.FUNDAMENTAL)
+q = fresh_pet(); q.passes = 0; nf = len(m.FUNDAMENTAL)
 first = [m.tip_id(q.pick()) for _ in range(nf)]
-tier_first = set(first) == set(m.FUNDAMENTAL)             # each exactly once
+tier_first = first == list(m.FIRST_HOUR)                   # each exactly once, in order
 later = {m.tip_id(q.pick()) for _ in range(60)}
 opened = bool(later - m.FUNDAMENTAL)                        # pool opened up
 q = fresh_pet(); q.known = {sorted(m.FUNDAMENTAL)[0]}       # retiring one doesn't hold it open
@@ -410,12 +473,15 @@ q = fresh_pet(); q.shown = 150
 q.seen = ids_all - {"agents:omarchy crash mute", "tmux:tsl [count] [command]"}
 veteran = {m.tip_id(q.pick()) for _ in range(2)}
 veteran_ok = veteran == {"agents:omarchy crash mute", "tmux:tsl [count] [command]"}
+q = fresh_pet(); q.passes = 0                                 # a first terminal gets a first-timer's tips
+term = [m.tip_id(q.pick(cls="foot", context="foot bash")) for _ in range(5)]
+app_ok = term == list(m.APP_FIRST[:5]) and set(m.APP_FIRST) <= ids_all
 skip = any(m.tip_id(fresh_pet(no_basics=True).pick()) not in m.FUNDAMENTAL for _ in range(40))
 ck("30 fundamentals first, then everything", fund_ok and tier_first and opened
-   and retired_ok and context_ok and veteran_ok and skip,
-   "%d fundamentals; first %d picks: %s; then %d others seen; context %s; veteran %s; --no-basics %s"
+   and retired_ok and context_ok and app_ok and veteran_ok and skip,
+   "%d fundamentals; first %d picks: %s; then %d others seen; context %s; first terminal %s; veteran %s; --no-basics %s"
    % (nf, nf, "all fundamentals" if tier_first else first, len(later - m.FUNDAMENTAL),
-      "wins" if context_ok else "LOST", "unchanged" if veteran_ok else veteran,
+      "wins" if context_ok else "LOST", "starts simple" if app_ok else term, "unchanged" if veteran_ok else veteran,
       "skips" if skip else "STILL GATED"))
 # A monitor is unplugged mid-run: the compositor moves the surface to a
 # smaller output and step() starts receiving the new size. He must end up

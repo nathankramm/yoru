@@ -79,7 +79,7 @@ def page(m, everything=False):
         for title, lines in (("Between tips", m.CHATTER), ("Late at night, 11 pm to 5 am", m.LATE),
                              ("When you keep poking him", m.POKES)):
             out += ["## " + title, ""]
-            out += ["- " + prose(s) + who.get(m.ONLY.get(s), "") for s in lines] + [""]
+            out += ["- " + ("%s: " % m.SAID[s] if s in m.SAID else "") + prose(s) + who.get(m.ONLY.get(s), "") for s in lines] + [""]
     return "\n".join(out).rstrip("\n") + "\n"
 
 

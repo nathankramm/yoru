@@ -335,8 +335,8 @@ yoru --forget-known       # bring back tips retired in 1.1.0 or earlier
 He starts fast and slows down. While any of the nineteen first-hour tips is
 unseen he speaks about every five minutes, so a new user has all nineteen,
 in order, inside the first sitting — an hour and three quarters or so. After that it's
-`--interval`, fifteen minutes by default: three tips and a remark an hour, and
-the 250 last well over two working weeks rather than three days. Each time he has
+`--interval`, fifteen minutes by default: about four tips an hour, and
+the 250 last about two working weeks rather than three days. Each time he has
 been through the whole corpus the gap doubles, to at most four times what you
 asked for — a second hearing is worth less than a first, and he should never
 fall silent. An explicit `--interval` under 300 wins from the start; so does
@@ -348,9 +348,9 @@ with Omarchy, or three keys of your own in `bindings.lua`, and he starts with
 the everyday tips at the normal pace, then the first hour in case you missed
 something. When he can't tell, he treats you as new.
 
-Not all of it is teaching. Remarks are about 15% of what he says to a new user
-and climb to roughly 40% once you've worked through the manual: he teaches
-first and gets more opinionated as the teaching runs out.
+Not all of it is teaching. About one line in twenty is a remark, which is one or
+two in a day's work, and tapping him always gets you a tip. Most of the remarks
+are the Omarchy manual's own words, in quotes, with the heading saying so.
 [`tools/exhaust.py`](tools/exhaust.py) is the model these numbers came from.
 
 ---
@@ -546,7 +546,7 @@ Super + Shift + V | Open the vault
 omarchy-restart-xcompose | After editing ~/.XCompose
 ```
 
-A line with no `|` becomes idle chatter.
+A line with no `|` joins his occasional remarks.
 
 ---
 

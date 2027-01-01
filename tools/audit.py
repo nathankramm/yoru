@@ -52,6 +52,9 @@ says = [(("Telegram", "{ launch = 'telegram' })"), "Opens Telegram."),
         (("File manager (cwd)", "{ launch = 'flea' })"), "Opens your file manager (cwd)."),
         (("Clipboard manager", '{ panel = "omarchy.clipboard" })'), "Opens your clipboard manager."),
         (("Toggle Yoru", '"pkill -USR1 x"'), "Toggle Yoru."),
+        (("Toggle Yoru", """"pkill -USR1 -f 'python3 /home/x/yoru( |$)'" """), "Hides me. Press it again and I'm back."),
+        (("Swap Yoru", """"pkill -USR2 -f 'python3 /home/x/yoru( |$)'" """),
+         "Swaps me for someone else. Press it again and I'm back."),
         (("Update Omarchy", '"omarchy-launch-floating-terminal-with-presentation omarchy-update"'), "Update Omarchy."),
         (("Screenshot", '"omarchy-capture-screenshot"'), "One of your own keys: Screenshot."),
         (("Backup", ""), "One of your own keys: Backup."),
@@ -69,12 +72,13 @@ said_wrong += [(a[0], m.own_sentence(*a), b) for a, b in says if m.own_sentence(
 ck("79 your own keys are said as sentences, and nothing is claimed the bind doesn't show", not said_wrong,
    "%d labels; wrong: %s" % (len(says), said_wrong or "none"))
 heads = {m.heading(t) for t in m.KNOWLEDGE}
-bare = [t[2] for t in m.KNOWLEDGE if t[0] in m.APP_NAMES and m.heading(t) == t[2]
-        and re.match(r"(?:Ctrl|Alt|Shift|Super|Prefix|Space|Backspace|\\?)(?: |$)", t[2])]
+bare = [h for h in heads if len(h) < 2] + [t[2] for t in m.KNOWLEDGE if t[0] in m.APP_NAMES and m.heading(t) == t[2]
+        and re.match(r"(?:.$|Tab|Ctrl|Alt|Shift|Super|Prefix|Space|Backspace|\\?)(?: |$)", t[2])]
 newcomer = [k for k in m.FIRST_HOUR if re.search(r"tmux|Herdr|tiling|migration|prefix|fzf|TUI",
             next(t[3] for t in m.KNOWLEDGE if m.tip_id(t) == k))]
 ck("80 a newcomer can follow: an app's key names the app, and the first hour has no jargon",
-   not bare and not newcomer and {"Neovim: Space E", "tmux: Prefix + z", "tdl c", "Files: Space"} <= heads,
+   not bare and not newcomer and {"Neovim: Space E", "tmux: Ctrl + Space, then z", "Terminal: tdl c", "Terminal: type n", "Files: Space",
+                                 "Omarchy menu: Install > Package", "~/.bashrc", "lazygit: press ?"} <= heads,
    "unnamed: %s; jargon: %s" % (bare or "none", newcomer or "none"))
 # Three readers. New: the first hour, then the everyday tips, then the rest.
 # Someone with the basics, by time or by keys of their own: everyday, then the
@@ -115,7 +119,8 @@ ck("1 hide toggle", "SIGUSR1" in src and "--start-hidden" in src)
 ck("2 verification", "HYPR_TOPICS" in src and "--verify-report" in src)
 # Ranges, not exact counts: an exact triple fails every time a line is added,
 # which tells you nothing. What matters is that all three sets are populated.
-ck("3 voice", len(m.CHATTER) >= 30 and len(m.LATE) >= 4 and len(m.POKES) >= 5,
+ck("3 voice", len(m.CHATTER) >= 12 and len(m.LATE) >= 3 and len(m.POKES) >= 4
+   and set(m.ONLY) <= set(m.CHATTER + m.LATE + m.POKES),
    "%d chatter, %d late, %d pokes" % (len(m.CHATTER), len(m.LATE), len(m.POKES)))
 # The drawings. Every frame the code can ask for is in the sheets and every
 # frame in the sheets is one the code can ask for, so nothing is missing and
@@ -172,9 +177,23 @@ while len(ctx_said) < 40:
 ck("76 an app's tips are each said once a pass, then he leaves it alone",
    ctx_said and len(ctx_said) == len(set(ctx_said)) < 40, "%d for btop: %s" % (len(ctx_said), ctx_said))
 pp = m.Pet(O, m.KNOWLEDGE); pp.shown = 0
-ck("14 chatter starts low", abs(pp.chatter_share() - 0.15) < 1e-9)
+def remarks(**kw):
+    random.seed(7)
+    return sum(pp.next_ambient(**kw)[1] in m.CHATTER + m.LATE for _ in range(4000)) / 4000.0
+new_ = remarks(); asked = remarks(why="asked")
 pp.shown = 10**6
-ck("15 chatter caps", abs(pp.chatter_share() - 0.40) < 1e-9)
+ck("14 one line in twenty is a remark, new or old hand", abs(new_ - .05) < .012 and abs(remarks() - .05) < .012,
+   "%.3f new, %.3f later" % (new_, remarks()))
+ck("15 asked for a tip, he gives a tip", asked == 0, "%.3f remarks when asked" % asked)
+# The manual's words are quoted, so they have to be the manual's words.
+book = next((d for d in (os.path.join(r_, "manual") for r_ in (os.environ.get("OMARCHY_PATH", ""), "/usr/share/omarchy",
+             os.path.expanduser("~/omarchy"))) if os.path.isdir(d)), None)
+wrong_ = [s for s in m.SAID if not (s[0] == s[-1] == '"' and s in m.CHATTER)]
+if book:
+    words = "".join(open(f).read() for f in glob.glob(os.path.join(book, "[0-9]*.md"))).translate({95: None, 42: None})
+    wrong_ += [s for s, h in m.SAID.items() if h.startswith("The manual") and s.strip('"').removeprefix("...").removesuffix("...") not in words]
+ck("83 what he quotes is what was written, and the heading says by whom", not wrong_ and all(m.SAID.values()),
+   "%d quotes, %s; wrong: %s" % (len(m.SAID), "held to " + book if book else "no manual here to hold them to", wrong_ or "none"))
 p = m.Pet(O, m.KNOWLEDGE); p.seen = set(); now = 0.0; p.step(.033, now, 1920, 1080)
 for _ in range(int(3 * 3600 / .033)): now += .033; p.step(.033, now, 1920, 1080)
 ck("16 3h idle spends nothing", len(p.seen) == 0)
@@ -209,12 +228,12 @@ class D(datetime.datetime):
     @classmethod
     def now(cls): return cls(2026, 9, 14, 14, 0)
 m.datetime.datetime = D; pd = m.Pet(O, m.KNOWLEDGE); pd.shown = 0
-day = {x for h, x in (pd.next_ambient() for _ in range(4000)) if h is None}
+day = {x for h, x in (pd.next_ambient() for _ in range(4000)) if x in m.CHATTER + m.LATE}
 class Nt(datetime.datetime):
     @classmethod
     def now(cls): return cls(2026, 9, 14, 2, 0)
 m.datetime.datetime = Nt
-night = {x for h, x in (pd.next_ambient() for _ in range(4000)) if h is None}
+night = {x for h, x in (pd.next_ambient() for _ in range(4000)) if x in m.CHATTER + m.LATE}
 m.datetime.datetime = real
 ck("22 late lines only at night",
    not (day & set(m.LATE)) and bool(night & set(m.LATE)))
@@ -880,7 +899,7 @@ ck("55 the bottom of the screen is the ground", ground_ok and top_ok and side_ok
        g["br"], g["bl"], g["tr"], g["tl"], placed("br", 60).home_x, placed("br", 60).home_y, saved_ok, drag_ok))
 # Cadence. Two speeds and a decay, all from tools/exhaust.py. A fresh user at
 # the default has every fundamental inside roughly a hundred minutes of
-# presence (300 s, ~21 utterances at 15% chatter); after that the gap between
+# presence (300 s, ~20 utterances, one a remark); after that the gap between
 # utterances averages --interval; an explicit --interval under 300 wins in
 # both phases; --quiet and --no-basics behave; and the base doubles per
 # completed pass, capped, so he slows down but never stops.
